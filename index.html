@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dharoon Balajii, breaker of things</title>
+<meta name="description" content="Dharoon Balajii is a second-year computer science student at VIT Vellore. One pane of glass, broken once and rebuilt as every project.">
+<meta name="author" content="Dharoon Balajii">
+<meta property="og:title" content="Dharoon Balajii, breaker of things">
+<meta property="og:description" content="One pane of glass, broken once and rebuilt as every project.">
+<meta property="og:type" content="profile">
+<meta name="theme-color" content="#a5d8dc">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/src/style.css">
+<script>
+  // back from the game: open on its last picture, before anything else is drawn
+  (function (d) { d.classList.add('js'); try { var t = JSON.parse(sessionStorage.getItem('pearl-trip')); if (t && t.kind === 'out' && t.still && Date.now() - t.at < 15000 && !matchMedia('(prefers-reduced-motion: reduce)').matches) { d.dataset.ride = 'out'; addEventListener('DOMContentLoaded', function () { scrollTo(0, 0); }); } } catch (e) {} })(document.documentElement);
+</script>
+</head>
+<body>
+<a class="skip" href="#gitpath">Skip to the projects</a>
+<canvas id="glass" aria-hidden="true"></canvas>
+<script>
+  if (document.documentElement.dataset.ride) { var i = new Image(); i.className = 'still'; i.alt = ''; i.decoding = 'sync'; i.src = JSON.parse(sessionStorage.getItem('pearl-trip')).still; document.body.append(i); } // taken away again by src/main.js, or by the stylesheet after a few seconds
+</script>
+
+<header class="top">
+  <a class="wordmark" href="#top">Dharoon Balajii</a>
+  <div class="toggles">
+    <a class="ride" href="/drive/">Drive through it</a>
+    <button type="button" id="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="mute" d="m16 9.5 5 5m0-5-5 5"/></svg><span class="word">Sound on</span></button>
+    <button type="button" class="motion">Motion on</button>
+  </div>
+</header>
+
+<main>
+  <section class="scene scene--hero" id="top" data-world="0" data-name="The glass">
+    <div class="stage">
+      <h1 class="lockup lockup--hero"><span class="ln"><span class="sw" style="--kern: -0.01em">D</span>haroon</span> <span class="ln">breaks things</span> <span class="ln">to build them</span></h1>
+      <div class="copy">
+        <p class="lede">Second-year computer science at VIT Vellore. Six projects, one pane of glass.</p>
+        <p class="links"><a href="/drive/">Or drive through it</a></p>
+      </div>
+      <button type="button" class="hold" id="hold">
+        <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56"/><circle class="hold__ring" cx="60" cy="60" r="56" pathLength="1"/></svg>
+        <span>Hold to break</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="scene scene--gitpath" id="gitpath" data-world="1" data-name="Gitpath">
+    <div class="stage">
+      <h2 class="lockup"><span class="ln"><span class="sw" style="--kern: 0.06em">G</span>itpath</span></h2>
+      <div class="copy">
+        <p class="lede">Give it any GitHub repository and it builds a course: lessons, quizzes and an AI tutor.</p>
+        <p>The code is analysed without AI first. The model writes each course once, and every learner after that reads it from the database.</p>
+        <p class="stack">Next.js, TypeScript, BullMQ, Redis, Postgres, Prisma, Docker</p>
+        <p class="links"><a href="mailto:hello@dharoonbalajii.space?subject=Gitpath%20demo">Ask for a demo</a> <span>The source is private.</span></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene scene--raksha" id="raksha-thunai" data-world="2" data-name="Raksha Thunai">
+    <div class="stage">
+      <h2 class="lockup"><span class="ln"><span class="sw">R</span>aksha</span> <span class="ln ln--in">Thunai</span></h2>
+      <div class="copy">
+        <p class="lede">A women’s safety app. One gesture and it starts listening.</p>
+        <p>It understands distress in Indian languages, Tanglish included, then sends guardians your live location. A team project; I wrote most of the code.</p>
+        <p class="stack">Flutter, Dart, TypeScript</p>
+        <p class="links"><a href="https://github.com/DharoonBalajii/raksha-thunai">Read the code</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene scene--learnflow" id="learnflow" data-world="3" data-name="LearnFlow">
+    <div class="stage">
+      <h2 class="lockup"><span class="ln"><span class="sw">L</span>earnFlow</span></h2>
+      <div class="copy">
+        <p class="lede">Name a hard topic. Get the steps up to it, in your language.</p>
+        <p>It splits a subject into subtopics, ranks the best videos for each and hands you one YouTube playlist, so study time goes on studying.</p>
+        <p class="stack">In development</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene scene--mindmate" id="mindmate" data-world="4" data-name="MindMate">
+    <div class="stage">
+      <h2 class="lockup lockup--split"><span class="ln"><span class="sw" style="--kern: 0.12em">M</span>ind</span><span class="ln">Mate</span></h2>
+      <div class="copy">
+        <p class="lede">A private place for students to talk, any hour of the term.</p>
+        <p>It tracks mood, suggests what might help and gives licensed therapists a structured report. It won Best Freshers at a hackathon.</p>
+        <p class="stack">Python, generative AI</p>
+        <p class="links"><a href="https://github.com/DharoonBalajii/Mindwell">Read the code</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene scene--safestep" id="safe-step" data-world="5" data-name="Safe Step">
+    <div class="stage">
+      <h2 class="lockup"><span class="ln"><span class="sw">S</span>afe</span> <span class="ln ln--in"><span class="sw">S</span>tep</span></h2>
+      <div class="copy">
+        <p class="lede">A wristband that notices a fall and messages the caretaker on WhatsApp.</p>
+        <p>An ESP32 streams motion data to a live dashboard. Detection runs on that stream, so the person who fell does nothing.</p>
+        <p class="stack">ESP32, React, Supabase, Firebase, Twilio</p>
+        <p class="links"><a href="https://mdp2026.netlify.app/">Open the dashboard</a> <a href="https://github.com/DharoonBalajii/SafeStep">Read the code</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene scene--socrates" id="socrates-aid" data-world="6" data-name="Socrates Aid">
+    <div class="stage">
+      <h2 class="lockup"><span class="ln"><span class="sw">S</span>ocrates</span> <span class="ln ln--in"><span class="sw" style="--kern: 0.07em">A</span>id</span></h2>
+      <div class="copy">
+        <p class="lede">An AI tutor that answers a question with a better question.</p>
+        <p>Students get guided to the answer instead of handed it. Teachers get a dashboard, with a Python module doing the analytics.</p>
+        <p class="links"><a href="https://github.com/DharoonBalajii/socrates-aid-app">Read the code</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene scene--pieces" id="smaller-pieces" data-world="7" data-name="Smaller pieces">
+    <div class="stage">
+      <h2 class="lockup lockup--mid"><span class="ln"><span class="sw">S</span>maller pieces</span></h2>
+      <ul class="pieces">
+        <li><h3><a href="https://repochat-db.netlify.app/">RepoChat</a></h3><p>Paste a public GitHub link and ask the codebase questions.</p></li>
+        <li><h3><a href="https://github.com/DharoonBalajii/ai-page-summariser">Page Summariser</a></h3><p>A Chrome extension with five kinds of summary, read aloud if you like.</p></li>
+        <li><h3>Study Assistant</h3><p>C++ and OpenCV. It reads your face and tells you to take a break.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="scene scene--about" id="about" data-world="8" data-name="About">
+    <div class="stage">
+      <h2 class="lockup lockup--mid"><span class="ln"><span class="sw">P</span>earl city</span> <span class="ln">is home</span></h2>
+      <div class="copy">
+        <p class="lede">That’s Thoothukudi, where I’m based. I learn by shipping things.</p>
+        <dl class="facts">
+          <div><dt>Studying</dt><dd>B.Tech Computer Science, VIT Vellore, 2025 to 2029</dd></div>
+          <div><dt>Writing</dt><dd>TypeScript, Python, Java, C++, C#, Dart</dd></div>
+          <div><dt>Certified</dt><dd>IBM generative AI, AWS blockchain and SaaS, Mastercard security, Google marketing</dd></div>
+          <div><dt>Open to</dt><dd>Internships and remote work</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene scene--contact" id="contact" data-world="9" data-name="Contact">
+    <div class="stage">
+      <h2 class="lockup lockup--mid"><span class="ln"><span class="sw">B</span>ring me something</span> <span class="ln">to break</span></h2>
+      <div class="copy">
+        <p class="lede">An internship, a hackathon, or a bug nobody else can find.</p>
+        <p class="links"><a class="mail" href="mailto:hello@dharoonbalajii.space">hello@dharoonbalajii.space</a></p>
+        <p class="links"><a href="https://github.com/DharoonBalajii">GitHub</a> <a href="https://www.linkedin.com/in/dharoonbalajii/">LinkedIn</a> <a href="/resume.pdf">Résumé</a></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="dock" aria-label="Sections">
+  <div class="dock__panel" id="contents" hidden>
+    <ol></ol>
+    <a class="dock__game" href="/drive/">Pearl Run, the game</a>
+    <button type="button" class="dock__motion motion">Motion on</button>
+  </div>
+  <button type="button" class="dock__menu" id="menu" aria-expanded="false" aria-controls="contents">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7.5h12M4 12.5h12"/></svg>
+    <span class="visually-hidden">Sections, now at</span> <span id="here">The glass</span>
+  </button>
+  <a class="btn" href="mailto:hello@dharoonbalajii.space">Email me</a>
+</nav>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
