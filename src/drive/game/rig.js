@@ -4,19 +4,27 @@ import { at, heading, height, smooth, lerp, edge, walk, island, locate, rightOf,
 import { wrap } from './car.js';
 const A = new Vector3(), B = new Vector3(), C = new Vector3(), M = new Matrix4(), UP = new Vector3(0, 1, 0);
 const ease = (t) => t < 0 ? 0 : t > 1 ? 1 : t * t * t * (t * (6 * t - 15) + 10);
+const TOP = { auto: 1.9, van: 2.1, sedan: 1.5, hatch: 1.6, truck: 3.2, bus: 3.3, scoot: 1.3, bench: 1, bin: 1.1, hedge: 1.3, cone: 0.8, jersey: 1, cart: 2.3, kiosk: 2.9, stop: 2.9 };   // how high the lens has to go to pass over a thing
 export class Rig {
-  constructor(cam) { this.cam = cam; this.yaw = 0; this.p = new Vector3(); this.l = new Vector3(); this.y = 0; this.fov = 58; this.t = 0; this.shot = ''; this.cut = true; this.orb = 0; this.lag = 0; this.calm = false; }
+  constructor(cam) { this.cam = cam; this.yaw = 0; this.p = new Vector3(); this.l = new Vector3(); this.y = 0; this.fov = 58; this.t = 0; this.shot = ''; this.cut = true; this.orb = 0; this.lag = 0; this.calm = false; this.keep = 30; this.rise = 0; this.near = () => []; }
   /** Point the camera from p to l, with roll. */
   put(p, l, fov, roll = 0) { const c = this.cam; c.position.copy(p); M.lookAt(p, l, UP); c.quaternion.setFromRotationMatrix(M); if (roll) c.rotateZ(roll); c.fov = fov * (c.aspect < 1 ? Math.min(1.5, 1 + (1 - c.aspect) * 0.75) : 1); }
   shake(k, p, l) { if (this.calm || k <= 0) return 0; const t = this.t; A.set(Math.sin(t * 41) + Math.sin(t * 67 + 1), Math.sin(t * 47 + 2) + Math.sin(t * 73), Math.sin(t * 39 + 4)).multiplyScalar(0.045 * k); p.add(A); l.addScaledVector(A, -3.2); return Math.sin(t * 53) * 0.008 * k; }
   /** Keeps the camera on the street side of the walls. */
   street(P, s0) { const [s, d] = locate(P.x, P.z, s0), over = Math.abs(d) - (edge(s) + walk(s) - 0.5); if (over > 0) P.addScaledVector(rightOf(s), -Math.sign(d) * over); }
+  /** On a turn round the car the lens goes between the car and whatever stands beside it, or over it where there is no room, never through it. near: finds solid things around a place on the road. */
+  clear(dt, P, o, turning) {
+    const [s, d] = locate(P.x, P.z, o[14]), side = d < o[15] ? -1 : 1, off = Math.abs(d - o[15]); let room = 30, top = 0;
+    if (turning) for (const q of this.near(s + 11, 17)) { const u = (q.d - o[15]) * side, g = u - q.ed - 0.5, h = TOP[q.q.type]; if (g > 3.1) room = Math.min(room, g); else if (h && u + q.ed > 1.2) top = Math.max(top, h); }
+    if (room < this.keep) this.keep = Math.min(this.keep, Math.max(room, off + 1.5)); this.keep += (room - this.keep) * (1 - Math.exp(-dt * (room < this.keep ? 15 : 2.2))); P.addScaledVector(rightOf(s), side * (this.keep - 0.5 * Math.log(1 + Math.exp((this.keep - off) / 0.5)) - off)); // eases up to the limit
+    const want = top ? Math.max(0, height(s) + top + 1.2 - P.y) : 0; this.rise += (want - this.rise) * (1 - Math.exp(-dt * (want > this.rise ? 11 : 2.6))); P.y += this.rise;
+  }
   axes(yaw) { B.set(-Math.sin(yaw), 0, Math.cos(yaw)); C.set(-Math.cos(yaw), 0, -Math.sin(yaw)); }
   /** Which side of the road is open enough to swing the camera out to. */
-  open(dir, s, d) { const cost = (g) => { let c = Math.abs(d + g * 3.4) > edge(s + 14) - 0.6 ? 6 : 0; for (let x = 4; x < 34; x += 3) { const is = island(s + x); if (is > 0.6 && Math.abs(d + g * 3.4) < is + 0.8) c += 4; for (const o of dir.near(s + x, 1.6)) { const u = (o.d - d) * g; if (u > 0.4 - o.ed && u < 4.4 + o.ed && o.q.h < 1.5) c += 1 + o.mass; } } return c; }; return cost(1) <= cost(-1) ? -1 : 1; }
+  open(dir, s, d) { const cost = (g) => { let c = Math.abs(d + g * 3.4) > edge(s + 14) - 0.6 ? 6 : 0; for (let x = 4; x < 34; x += 3) { const is = island(s + x); if (is > 0.6 && Math.abs(d + g * 3.4) < is + 0.8) c += 4; for (const o of dir.near(s + x, 1.6)) { const u = (o.d - d) * g; if (o.q.h < 1.5 && u > 0.4 - o.ed) c += u < 4.4 + o.ed ? 1 + o.mass : u < 6.2 + o.ed ? 0.5 : 0; } } return c; }; return cost(1) <= cost(-1) ? -1 : 1; }
   chase(dt, o, q, around = 0, back = 0) {
     this.t += dt; const v = o[13], b = o[12], first = this.shot !== 'chase'; if (first) { this.yaw = o[3]; this.y = o[1]; this.shot = 'chase'; this.cut = true; } this.yaw += wrap(o[3] - this.yaw) * (1 - Math.exp(-dt * 6.5)); this.y += (o[1] - this.y) * (1 - Math.exp(-dt * 13)); this.orb += (back - this.orb) * (1 - Math.exp(-dt * 11));
-    const turn = around + this.orb * Math.PI, yaw = this.yaw + turn, near = smooth(0, 0.5, Math.abs(around)); this.axes(yaw); const dist = Math.min(Math.max(3.9, this.room ?? 99), lerp(5.75 + v * 0.009 + b * 0.8 - o[11] * 0.5, 5.7, near)), h = lerp(1.62 + v * 0.003, 1.42, near), P = this.p.set(o[0], this.y, o[2]).addScaledVector(B, -dist); P.y += h - Math.sin(o[4]) * dist * 0.72 * Math.cos(turn); const gy = Math.min(height(o[14]), height(Math.max(0, o[14] - 6))); P.y = Math.max(P.y, gy + 0.95); this.street(P, o[14]);
+    const turn = around + this.orb * Math.PI, yaw = this.yaw + turn, near = smooth(0, 0.5, Math.abs(around)); this.axes(yaw); const dist = Math.min(Math.max(3.9, this.room ?? 99), lerp(5.75 + v * 0.009 + b * 0.8 - o[11] * 0.5, 5.7, near)), h = lerp(1.62 + v * 0.003, 1.42, near), P = this.p.set(o[0], this.y, o[2]).addScaledVector(B, -dist); P.y += h - Math.sin(o[4]) * dist * 0.72 * Math.cos(turn); const gy = Math.min(height(o[14]), height(Math.max(0, o[14] - 6))); P.y = Math.max(P.y, gy + 0.95); this.street(P, o[14]); if (near > 0 || this.keep < 20 || this.rise > 0.01) this.clear(dt, P, o, near > 0);
     const ah = lerp(9 + v * 0.10, 0.6, Math.max(near, this.orb * 0.7)), L = this.l.set(o[0], this.y + lerp(1.18, 0.72, near), o[2]).addScaledVector(B, ah); L.y += Math.sin(o[4]) * ah * 0.8 * Math.cos(turn); const r = this.shake(q * 1.5 + smooth(45, 95, v) * 0.16 + b * 0.22, P, L); const want = 56 + 11 * smooth(18, 78, v) + b * 8 - near * 14; this.fov += (want - this.fov) * (1 - Math.exp(-dt * 5)); this.put(P, L, this.fov, r - o[5] * 0.35 * (1 - near));
   }
   /** Beside the broken bridge, looking through the ring. */

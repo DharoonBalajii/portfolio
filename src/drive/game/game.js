@@ -13,7 +13,7 @@ const easeIO = (t) => t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 const SLIDE = 100;   // metres before the parking place where the car goes sideways
 export class Game {
   constructor(engine, input) {
-    this.e = engine; this.input = input; this.car = new Car(); this.dir = new Director(engine); this.log = new History(); this.pilot = new Pilot(this.dir); this.rig = new Rig(engine.cam); this.fly = new Flight(); this.m = new Matrix4(); this.row = new Float32Array(N); this.T = 0; this.ts = 1; this.state = 'title'; this.t = 0; this.auto = false; this.easy = false; this.wheels = this.car.wheels; this.handlers = []; this.fails = 0; this.moment = 0; this.near = 99; this.refl = new Vector3(); this.focus = new Vector3(); this.dist = 0;
+    this.e = engine; this.input = input; this.car = new Car(); this.dir = new Director(engine); this.log = new History(); this.pilot = new Pilot(this.dir); this.rig = new Rig(engine.cam); this.rig.near = (s, w) => this.dir.near(s, w).filter((o) => engine.props.hitTime(o.q) > this.T); this.fly = new Flight(); this.m = new Matrix4(); this.row = new Float32Array(N); this.T = 0; this.ts = 1; this.state = 'title'; this.t = 0; this.auto = false; this.easy = false; this.wheels = this.car.wheels; this.handlers = []; this.fails = 0; this.moment = 0; this.near = 99; this.refl = new Vector3(); this.focus = new Vector3(); this.dist = 0;
     engine.marks.ballAt = (T) => { const b = T >= this.T - 1e-4 && this.state !== 'rewind' && this.state !== 'rebuild' ? this.dir.ball : this.log.n ? this.log.at(T, this.bt ||= new Float32Array(N)).subarray(BALL, BALL + 4) : this.dir.ball; return b; }; this.title();
   }
   on(fn) { this.handlers.push(fn); }
