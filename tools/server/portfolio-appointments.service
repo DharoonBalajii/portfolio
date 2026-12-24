@@ -1,0 +1,29 @@
+[Unit]
+Description=Appointments for dharoonbalajii.space
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+DynamicUser=yes
+# The Resend key stays root-only on disk; systemd hands the service a private copy. The file must exist, even empty (tools/set-resend-key.sh).
+LoadCredential=resend:/etc/portfolio-appointments/resend.key
+# Hours, days off and the meeting link. The file explains itself.
+EnvironmentFile=-/etc/portfolio-appointments/settings
+StateDirectory=portfolio-appointments
+StateDirectoryMode=0700
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning /opt/portfolio-appointments/index.mjs
+Restart=always
+RestartSec=5
+MemoryMax=300M
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

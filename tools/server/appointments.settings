@@ -1,0 +1,15 @@
+# Appointments. After a change here: systemctl restart portfolio-appointments
+# Times are in India (Asia/Kolkata). Visitors see them in their own time zone.
+
+# Days that can be booked: 0 is Sunday, 1 is Monday … 6 is Saturday
+DAYS=1,2,3,4,5,6
+
+# First hour and end of the last hour, 0 to 24
+OPENS=10
+CLOSES=18
+
+# Single days off, for example DAYS_OFF=2027-01-15,2027-01-26
+DAYS_OFF=
+
+# A Google Meet or Zoom link. If it is set, it is in every confirmation and reminder.
+MEETING_LINK=
