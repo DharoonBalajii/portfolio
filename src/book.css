@@ -1,0 +1,102 @@
+/* booking an hour: one solid sheet in front of the mended pane. Three columns: what it is, the month, the times. The last row keeps to the same columns. */
+.book { --line: color-mix(in oklab, var(--color-dark) 16%, transparent); --soft: var(--color-muted); --times-in: clamp(20px, 2.4vw, 40px); min-height: 100vh; min-height: 100svh; display: grid; align-content: center; padding: 76px var(--gutter) 92px; scroll-margin-top: calc(-1 * var(--space-3xl)); overflow-anchor: none; background: var(--w9-bot); color: var(--color-dark); }
+.inked .book { background: none; }
+.book__sheet, .book__you { display: grid; grid-template-columns: minmax(0, 3.3fr) minmax(0, 5fr) minmax(0, 3.7fr); column-gap: clamp(24px, 3.2vw, 56px); }
+.book__sheet { width: 100%; max-width: 1240px; margin-inline: auto; padding: clamp(24px, 2.6vw, 44px) clamp(24px, 3.2vw, 52px) clamp(16px, 1.6vw, 28px); border-radius: 24px; background: var(--color-light); }
+.book__form { display: contents; }
+.book h3 { font-family: var(--font-body); font-size: var(--text-md); font-weight: 650; line-height: 1.3; }
+.book h3.book__title, .book__title { font-family: var(--font-display); font-size: var(--text-section); font-weight: 400; line-height: 1.04; letter-spacing: var(--tracking-display); }
+.book__title:focus { outline: none; }
+.book__title .sw { font-family: var(--font-outlier); font-size: 1.42em; line-height: 0; letter-spacing: 0; margin-right: 0.02em; }
+.book__intro { display: grid; align-content: start; gap: var(--space-md); }
+.book .facts { margin-top: var(--space-xs); font-size: var(--text-sm); }
+.book .facts div { grid-template-columns: 5.2rem minmax(0, 1fr); padding-block: var(--space-sm); border-color: var(--line); }
+
+.book__head { display: flex; align-items: center; min-height: 44px; margin-bottom: var(--space-xs); }
+.book__head h3 { flex: 1; }
+.book__step { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.book__step svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.book__step:hover { background: color-mix(in oklab, var(--w9-tint) 60%, transparent); }
+.book__step:active { transform: translateY(1px); }
+.book__step:disabled { opacity: 0.28; cursor: not-allowed; background: none; }
+.book__week, .book__days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-2xs); justify-items: center; }
+.book__week { margin-bottom: var(--space-2xs); font-size: var(--text-xs); color: var(--soft); }
+.book__days { grid-template-rows: repeat(6, 44px); }
+.book__days button { width: 44px; height: 44px; max-width: 100%; padding: 0; border: 0; border-radius: 50%; background: color-mix(in oklab, var(--w9-tint) 62%, var(--color-light)); color: inherit; font-weight: 650; font-variant-numeric: tabular-nums; cursor: pointer; }
+.book__days button:hover { background: var(--w9-tint); box-shadow: inset 0 0 0 1.5px var(--color-dark); }
+.book__days button:active { transform: scale(0.95); }
+.book__days button:disabled { background: none; box-shadow: none; color: color-mix(in oklab, var(--color-dark) 42%, var(--color-light)); font-weight: 400; cursor: default; transform: none; }
+.book__days button[aria-pressed="true"] { background: var(--color-dock); color: var(--color-light); box-shadow: none; }
+
+.book__where { display: none; margin: calc(-1 * var(--space-xs)) 0 var(--space-sm); font-size: var(--text-xs); color: var(--soft); }
+.book__times { margin: 0; padding: 0 0 0 var(--times-in); border: 0; border-left: 1px solid var(--line); min-width: 0; }
+.book__part + .book__part { margin-top: var(--space-md); }
+.book__part > p { margin-bottom: var(--space-xs); font-size: var(--text-xs); color: var(--soft); }
+.book__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xs); }
+.book__row i { display: block; min-height: 44px; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--color-dark) 5%, transparent); }
+.book__row label { position: relative; display: block; cursor: pointer; }
+.book__row input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.book__row span { display: grid; place-items: center; min-height: 44px; border-radius: var(--radius-pill); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-dark) 30%, transparent); font-weight: 550; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.book__row label:hover span { box-shadow: inset 0 0 0 1.5px var(--color-dark); }
+.book__row label:active span { transform: translateY(1px); }
+.book__row input:checked + span { background: var(--color-dock); color: var(--color-light); box-shadow: none; }
+.book__row input:focus-visible + span { outline: 2px solid var(--color-dark); outline-offset: 2px; }
+
+.book__you { grid-column: 1 / -1; align-items: start; margin-top: var(--space-md); padding-top: var(--space-lg); border-top: 1px solid var(--line); }
+.book__pick { display: grid; align-content: center; min-height: 48px; margin-top: 26px; line-height: 1.35; }
+.book__pick strong { font-weight: 650; }
+.book__pick span { font-size: var(--text-sm); color: var(--soft); }
+.book__fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); column-gap: var(--space-md); }
+.book__send { padding-left: var(--times-in); }
+.field label { display: block; margin-bottom: var(--space-2xs); font-size: var(--text-sm); line-height: 22px; font-weight: 550; }
+.field input { width: 100%; height: 48px; padding: 0 var(--space-md); border: 1px solid color-mix(in oklab, var(--color-dark) 45%, transparent); border-radius: 14px; background: oklch(100% 0 0); color: inherit; font-size: var(--text-md); caret-color: currentColor; }
+.field input:hover { border-color: var(--color-dark); }
+.field input:focus-visible { outline: 2px solid var(--color-dark); outline-offset: 1px; }
+.field input[aria-invalid] { border-color: var(--color-error); }
+.field__error, .book__error { min-height: calc(1.4em + var(--space-2xs)); padding-top: var(--space-2xs); font-size: var(--text-sm); line-height: 1.4; color: var(--color-error); }
+.book__times .book__error { min-height: 0; padding-top: var(--space-xs); }
+.book__go { width: 100%; min-height: 48px; margin-top: 26px; padding-inline: var(--space-lg); border: 0; border-radius: var(--radius-pill); background: var(--color-dock); color: var(--color-light); font-weight: 650; white-space: nowrap; cursor: pointer; }
+.book__go:hover { background: var(--color-dock-2); }
+.book__go:active { transform: translateY(1px); }
+.book__go:focus-visible { outline-color: var(--color-dark); outline-offset: 3px; }
+.book__go[aria-disabled] { opacity: 0.6; cursor: progress; }
+.book__again { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font-weight: 650; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.16em; cursor: pointer; }
+.book__again:hover { text-decoration-thickness: 2px; }
+.book__again:active { opacity: 0.7; }
+
+.book:not([data-view="form"]) .lede { display: none; }
+.book__plain { grid-column: 2 / -1; display: grid; gap: var(--space-sm); min-height: 200px; align-content: center; font-size: var(--text-lg); }
+/* booked: the title and what happens next on the left, the facts on the right */
+.book[data-view="done"] .book__intro { display: none; }
+.book__done { grid-column: 1 / -1; display: grid; grid-template: "see facts" auto "next facts" 1fr / minmax(0, 1fr) minmax(0, 1.05fr); gap: var(--space-lg) clamp(32px, 6vw, 96px); padding-block: clamp(16px, 4vw, 56px); }
+.book__done .book__title { grid-area: see; }
+.book__done .facts { grid-area: facts; align-self: center; margin: 0; font-size: var(--text-md); }
+.book__next { grid-area: next; display: grid; align-content: start; gap: var(--space-sm); max-width: 26rem; }
+
+/* while the fields and the button are at the bottom of the screen, the dock steps aside for them */
+[data-asking] .dock:not(:focus-within, :has([aria-expanded="true"])) { opacity: 0; pointer-events: none; }
+
+@media (max-width: 68rem) {
+  .book__sheet { grid-template-columns: minmax(0, 5fr) minmax(0, 3.8fr); row-gap: var(--space-lg); max-width: 860px; }
+  .book__intro, .book__plain { grid-column: 1 / -1; }
+  .book .book__intro .facts { display: none; }
+  .book__where { display: block; }
+  .book__you { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-sm); margin-top: 0; }
+  .book__pick, .book__go { margin-top: 0; }
+  .book__send { padding-left: 0; }
+  .book__go { width: auto; }
+  .book__plain { min-height: 0; }
+}
+@media (max-width: 44rem) {
+  .book { padding: 76px var(--space-sm) 104px; }
+  .book__sheet { grid-template-columns: minmax(0, 1fr); padding: 28px 18px 20px; }
+  .book__days { grid-template-rows: none; grid-auto-rows: 44px; gap: var(--space-2xs) 0; }
+  .book__days [data-over] { display: none; }
+  .book__days button { width: min(44px, 100% - 4px); height: auto; aspect-ratio: 1; align-self: center; }
+  .book__done { grid-template: "see" auto "facts" auto "next" auto / minmax(0, 1fr); gap: var(--space-md); padding-block: 0; }
+  .book__times { padding: var(--space-md) 0 0; border-left: 0; border-top: 1px solid var(--line); }
+  .book__row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .book__fields { grid-template-columns: minmax(0, 1fr); }
+  .book__go { width: 100%; }
+}
+@media (max-width: 22rem) { .book__row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -150,7 +150,47 @@
       <div class="copy">
         <p class="lede">An internship, a hackathon, or a bug nobody else can find.</p>
         <p class="links"><a class="mail" href="mailto:hello@dharoonbalajii.space">hello@dharoonbalajii.space</a></p>
-        <p class="links"><a href="https://github.com/DharoonBalajii">GitHub</a> <a href="https://www.linkedin.com/in/dharoonbalajii/">LinkedIn</a> <a href="/resume.pdf">Résumé</a></p>
+        <p class="links"><a href="#book">Book an hour</a> <a href="https://github.com/DharoonBalajii">GitHub</a> <a href="https://www.linkedin.com/in/dharoonbalajii/">LinkedIn</a> <a href="/resume.pdf">Résumé</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="book" id="book" data-name="Book an hour" aria-labelledby="book-title">
+    <div class="book__sheet">
+      <div class="book__intro">
+        <h2 class="book__title" id="book-title" tabindex="-1"><span class="sw">B</span>ook an hour</h2>
+        <p class="lede">Pick a day and a time. The confirmation lands in your inbox.</p>
+        <dl class="facts" id="book-facts" hidden>
+          <div><dt>Length</dt><dd>One hour</dd></div>
+          <div><dt>Open until</dt><dd id="book-until"></dd></div>
+          <div><dt>Times in</dt><dd id="book-zone"></dd></div>
+        </dl>
+      </div>
+      <div class="book__plain" id="book-plain"><p id="book-word">Write to me and we will find a time.</p><p class="links"><a href="mailto:hello@dharoonbalajii.space?subject=An%20hour%20together">hello@dharoonbalajii.space</a> <button type="button" class="book__again" id="book-retry" hidden>Try again</button></p></div>
+      <form class="book__form" id="book-form" novalidate hidden>
+        <div class="book__month">
+          <div class="book__head"><h3 id="book-month" aria-live="polite"></h3>
+            <button type="button" class="book__step" id="book-prev" aria-label="Earlier month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg></button>
+            <button type="button" class="book__step" id="book-next" aria-label="Later month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button></div>
+          <div class="book__week" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+          <div class="book__days" id="book-days" role="group" aria-labelledby="book-month"></div>
+        </div>
+        <fieldset class="book__times" id="book-times" aria-describedby="book-start-error"><legend class="visually-hidden">Time</legend><div class="book__head"><h3 id="book-day"></h3></div><p class="book__where" id="book-where"></p><div id="book-hours"></div><p class="book__error" id="book-start-error" role="alert"></p></fieldset>
+        <div class="book__you">
+          <p class="book__pick" id="book-pick" aria-live="polite"></p>
+          <div class="book__fields">
+            <div class="field"><label for="book-name">Name</label><input id="book-name" name="name" type="text" autocomplete="name" maxlength="80" required aria-describedby="book-name-error"><p class="field__error" id="book-name-error"></p></div>
+            <div class="field"><label for="book-email">Email</label><input id="book-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254" required aria-describedby="book-email-error"><p class="field__error" id="book-email-error"></p></div>
+            <div class="visually-hidden" aria-hidden="true"><label>Leave this empty <input name="website" type="text" tabindex="-1" autocomplete="off"></label></div>
+          </div>
+          <div class="book__send"><button type="submit" class="book__go" id="book-go">Confirm appointment</button><p class="book__error" id="book-any-error" role="alert"></p></div>
+        </div>
+      </form>
+      <div class="book__done" id="book-done" hidden>
+        <h3 class="book__title" id="book-see" tabindex="-1"></h3>
+        <dl class="facts"><div><dt>Day</dt><dd id="done-day"></dd></div><div><dt>Time</dt><dd id="done-time"></dd></div><div><dt>Email</dt><dd id="done-email"></dd></div></dl>
+        <div class="book__next"><p>Your confirmation is on its way. I’ll remind you one hour before, and if anything changes I’ll write to you.</p>
+          <p class="links"><button type="button" class="book__again" id="book-more">Book another hour</button></p></div>
       </div>
     </div>
   </section>

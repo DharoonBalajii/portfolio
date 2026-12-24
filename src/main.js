@@ -2,6 +2,7 @@ import { createStage } from './stage.js';
 import { createRide } from './ride.js';
 import { pack, unpack, picture, kept, keep, parked } from './trip.js';
 import { sound, crack, shatter, wake, mixRide, playRide } from './sound.js';
+import './book.js';
 
 const root = document.documentElement;
 const $ = (s) => document.querySelector(s);
@@ -12,7 +13,8 @@ const LIGHT_INK = new Set([1, 2, 5, 7, 8]);
 
 /* ---------- dock ---------- */
 const menu = $('#menu'), panel = $('#contents'), here = $('#here');
-panel.querySelector('ol').append(...scenes.map((s) => {
+const book = $('#book'), stops = [...scenes, book];
+panel.querySelector('ol').append(...stops.map((s) => {
   const li = document.createElement('li'), a = document.createElement('a');
   a.href = `#${s.id}`; a.textContent = s.dataset.name; li.append(a); return li;
 }));
@@ -158,10 +160,10 @@ addEventListener('pageshow', (e) => { if (!e.persisted) return; recall(); if (!l
 /* ---------- run ---------- */
 let current = -1;
 function chrome(w) {
-  const n = Math.round(w);
+  const n = w > scenes.length - 1.01 && book.getBoundingClientRect().top < innerHeight / 2 ? scenes.length : Math.round(w);
   if (n === current) return;
   current = n;
-  here.textContent = scenes[n].dataset.name;
+  here.textContent = stops[n].dataset.name;
   items.forEach((a, i) => (i === n ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
   root.dataset.tone = LIGHT_INK.has(n) ? 'light' : 'dark';
 }
@@ -211,7 +213,8 @@ async function start() {
     state.shake = Math.max(0, (state.shake || 0) - dt * 3.2);
 
     chrome(at.i + at.f);
-    root.toggleAttribute('data-crossing', at.f > 0.12 && at.f < 0.97);
+    const under = book.getBoundingClientRect().top; // the last words and then the booking sheet pass through the header's strip as well
+    root.toggleAttribute('data-crossing', (at.f > 0.12 && at.f < 0.97) || (under < innerHeight && !(under > -8 && under < 110)));
     const scene = ride.frame(dt, at.i === 0 ? at.q : 1); seat.hidden = !(ride.parked && scene && ride.metres < 1);
     stage.draw({ ...at, y, T, ride: scene, car: ride.here, dt, now, held: state.held, broken: state.broken, shake: calm.matches ? 0 : state.shake, pointer: state.pointer, calm: calm.matches });
     ride.after();
