@@ -6,3 +6,4 @@ __pycache__
 .DS_Store
 # has a phone number in it: stays on this computer and on the site, not in the repo
 public/resume.pdf
+.appointments
