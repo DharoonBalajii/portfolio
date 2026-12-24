@@ -1,0 +1,33 @@
+:root {
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem; --text-3xl: 2.441rem;
+  --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 3.75rem); --text-display: clamp(2.75rem, 5vw + 1rem, 5.25rem);
+  --text-section: clamp(2rem, 2.5vw + 1rem, 3.5rem); --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.625rem); --text-lead: clamp(1.1875rem, 0.5vw + 1rem, 1.5rem);
+  --text-lockup: clamp(4.25rem, 13.5vw, 13.5rem); --text-lockup-hero: clamp(3.35rem, 10.2vw, 10.6rem); --text-lockup-mid: clamp(3rem, 7.6vw, 7.5rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --color-error: oklch(52% 0.19 27); --color-success: oklch(50% 0.12 150);
+  --container: 1440px; --gutter: clamp(20px, 4vw, 64px); --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+  /* ten worlds: top, bottom, glow, glass tint. The canvas reads these too. */
+  --w0-top: oklch(82% 0.08 205); --w0-bot: oklch(90% 0.055 45); --w0-glow: oklch(98% 0.025 90); --w0-tint: oklch(89% 0.07 185);
+  --w1-top: oklch(27% 0.06 178); --w1-bot: oklch(43% 0.095 162); --w1-glow: oklch(90% 0.15 122); --w1-tint: oklch(86% 0.14 135);
+  --w2-top: oklch(35% 0.14 22); --w2-bot: oklch(50% 0.19 32); --w2-glow: oklch(83% 0.14 65); --w2-tint: oklch(82% 0.13 50);
+  --w3-top: oklch(87% 0.16 94); --w3-bot: oklch(78% 0.165 66); --w3-glow: oklch(98% 0.06 100); --w3-tint: oklch(80% 0.15 38);
+  --w4-top: oklch(89% 0.07 150); --w4-bot: oklch(79% 0.085 185); --w4-glow: oklch(98% 0.04 120); --w4-tint: oklch(86% 0.1 345);
+  --w5-top: oklch(19% 0.04 248); --w5-bot: oklch(35% 0.07 232); --w5-glow: oklch(87% 0.1 72); --w5-tint: oklch(82% 0.08 215);
+  --w6-top: oklch(84% 0.09 8); --w6-bot: oklch(74% 0.14 22); --w6-glow: oklch(97% 0.04 60); --w6-tint: oklch(92% 0.09 70);
+  --w7-top: oklch(33% 0.06 112); --w7-bot: oklch(45% 0.085 110); --w7-glow: oklch(92% 0.1 100); --w7-tint: oklch(90% 0.09 105);
+  --w8-top: oklch(27% 0.055 215); --w8-bot: oklch(43% 0.08 200); --w8-glow: oklch(93% 0.05 25); --w8-tint: oklch(91% 0.055 20);
+  --w9-top: oklch(82% 0.08 205); --w9-bot: oklch(90% 0.055 45); --w9-glow: oklch(98% 0.025 90); --w9-tint: oklch(89% 0.07 185);
+  --color-light: oklch(97% 0.015 95); --color-dark: oklch(25% 0.05 215);
+  --color-dark-warm: oklch(27% 0.075 40); --color-dark-rose: oklch(27% 0.085 12);
+  --color-paper: var(--w0-top); --color-paper-2: var(--w0-bot); --color-paper-3: var(--w0-glow);
+  --color-ink: var(--color-dark); --color-ink-2: var(--color-dark); --color-muted: oklch(42% 0.05 215);
+  --color-rule: color-mix(in oklab, currentColor 28%, transparent);
+  --color-accent: var(--color-light); --color-accent-ink: var(--color-dark); --color-focus: currentColor;
+  --color-dock: oklch(23% 0.035 215); --color-dock-2: oklch(33% 0.045 215);
+  --font-display: "Gloock", ui-serif, serif; --font-body: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif; --font-outlier: "Luxurious Script", "Gloock", cursive;
+  --radius-card: 4px; --radius-pill: 999px; --rule-hair: 1px; --shadow-card: none;
+  --tracking-display: -0.02em;
+}
