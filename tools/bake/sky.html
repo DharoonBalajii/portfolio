@@ -1,0 +1,73 @@
+<!doctype html><meta charset="utf-8"><title>sky bake</title><canvas id="c"></canvas>
+<script type="module">
+// Renders the sunset sky once: scattering, a raymarched cloud deck and high cirrus.
+// Output is a half dome: u is azimuth (atan(x, z)), v is sqrt(elevation / 90deg), stored as (value / 6) ^ (1 / 2.2).
+const q = new URLSearchParams(location.search), W = +q.get('w') || 4096, H = W / 4, TX = 16, TY = 8;
+const c = document.getElementById('c'); c.width = W; c.height = H; const g = c.getContext('webgl2', { preserveDrawingBuffer: true, antialias: false }); g.getExtension('EXT_color_buffer_float');
+const vs = `#version 300 es
+in vec2 p; out vec2 uv; void main() { uv = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
+const pre = `#version 300 es
+precision highp float; precision highp sampler3D; in vec2 uv; out vec4 o;
+vec3 h33(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
+`;
+const noise = pre + `uniform float z, n;
+vec3 gr(vec3 i, float f) { return h33(mod(i, f)) * 2. - 1.; }
+float perlin(vec3 p, float f) { vec3 i = floor(p), w = fract(p), u = w * w * w * (w * (w * 6. - 15.) + 10.); float r = 0.; for (int k = 0; k < 8; k++) { vec3 c = vec3(k & 1, (k >> 1) & 1, k >> 2); vec3 m = mix(1. - u, u, c); r += dot(gr(i + c, f), w - c) * m.x * m.y * m.z; } return r; }
+float worley(vec3 p, float f) { vec3 i = floor(p), w = fract(p); float d = 9.; for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int k = -1; k <= 1; k++) { vec3 g = vec3(x, y, k); vec3 r = g + h33(mod(i + g, f) + 5.) - w; d = min(d, dot(r, r)); } return 1. - sqrt(min(d, 1.)); }
+void main() { vec3 p = vec3(uv, z); float pf = 0., a = .6; for (float f = 4.; f < 70.; f *= 2.) { pf += a * perlin(p * f, f); a *= .55; } pf = clamp(pf * .9 + .5, 0., 1.); float w1 = worley(p * 6., 6.), w2 = worley(p * 12., 12.), w3 = worley(p * 24., 24.), w4 = worley(p * 48., 48.); float wf = w1 * .6 + w2 * .27 + w3 * .13; float pw = clamp((pf - (wf - 1.)) / (2. - wf) * 1.0, 0., 1.); o = vec4(mix(pf, pw, .75), wf, w2 * .6 + w3 * .27 + w4 * .13, w3 * .65 + w4 * .35); }`;
+const main = pre + `uniform sampler3D N; uniform vec3 S; uniform vec2 off, sc; uniform vec4 P0, P1; const float PI = 3.14159265, R = 6360e3;
+float hsh(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
+// gently curved ground, written so 32-bit floats keep their precision
+float shell(vec3 d, float H) { float k = dot(d.xz, d.xz) / (2. * R); return (-d.y + sqrt(d.y * d.y + 4. * k * H)) / max(2. * k, 1e-12); }
+float alt(vec3 p) { return p.y + dot(p.xz, p.xz) / (2. * R); }
+float rm(float x, float a, float b, float c, float d) { return c + (clamp(x, a, b) - a) / (b - a) * (d - c); }
+float hg(float m, float g) { return (1. - g * g) / (4. * PI * pow(1. + g * g - 2. * g * m, 1.5)); }
+// clear sky, painted: teal overhead, peach at the horizon, gold round the sun, mauve opposite it
+vec3 clear(vec3 d) {
+  float e = max(d.y, 0.), mu = dot(d, S), side = dot(normalize(d.xz + 1e-5), normalize(S.xz)) * .5 + .5;
+  vec3 zen = vec3(.060, .205, .290) * 1.25, mid = vec3(.235, .435, .490) * 1.25, low = mix(vec3(.74, .62, .62), vec3(1.25, .88, .58), side) * 1.30, hor = mix(vec3(.98, .66, .58), vec3(1.9, 1.12, .62), side * side) * 1.35;
+  vec3 c = mix(mid, zen, smoothstep(.18, .95, e)); c = mix(low, c, smoothstep(.035, .36, e)); c = mix(hor, c, smoothstep(.0, .13, e));
+  c += vec3(1., .56, .24) * (.55 * pow(max(mu, 0.), 7.) * (1. - e * .6) + 1.5 * pow(max(mu, 0.), 60.) + 4.0 * pow(max(mu, 0.), 700.)); return c; }
+const float B0 = 1000., B1 = 4600.;
+float pct(float v, vec2 p) { return clamp((v - p.x) / (p.y - p.x), 0., 1.); }
+float cover(vec2 x) { float a = pct(textureLod(N, vec3(x / 46000. + .13, .37), 0.).r, P0.xy), b = pct(textureLod(N, vec3(x.yx / 17000. + .4, .71), 0.).r, P0.xy); return a * .58 + b * .42 - .30 * smoothstep(13000., 3000., length(x)); }
+float dens(vec3 p, float cv, bool fine) {
+  float h = (alt(p) - B0) / (B1 - B0); if (h < 0. || h > 1.) return 0.; vec3 q = p + vec3(4300., 0., 900.);
+  float c = smoothstep(.36, .76, cv), top = mix(.14, 1., c * c); float big = smoothstep(0., .045, h) * smoothstep(top, top * .30, h); if (c < .01) return 0.;
+  float n = pct(textureLod(N, q / 8200., 0.).r, P0.xy) * .62 + pct(textureLod(N, q / 3100. + .37, 0.).g, P1.xy) * .38; float s = rm(n, 1. - big * mix(.55, .98, c), 1., 0., 1.); if (s <= 0.) return 0.;
+  if (fine) { vec4 e = textureLod(N, q / 1500. + n * .08, 0.), f = textureLod(N, q / 520., 0.); float k = pct(e.g, P1.xy) * .58 + e.b * .24 + f.g * .24; s = rm(s, mix(k, 1. - k, clamp(h * 9., 0., 1.)) * .52, 1., 0., 1.); }
+  return clamp(s * 2.2, 0., 1.); }
+void main() {
+  vec2 u = off + uv * sc; float az = (u.x - .5) * 2. * PI, el = u.y * u.y * PI * .5; vec3 d = vec3(sin(az) * cos(el), sin(el), cos(az) * cos(el)), sky = clear(d) ; float mu = dot(d, S);
+  // high cirrus, combed by the wind
+  float tc = shell(d, 8200.); vec2 cp = (d * tc).xz; vec2 w = vec2(cp.x * .82 + cp.y * .57, -cp.x * .57 + cp.y * .82); vec4 n1 = textureLod(N, vec3(w / vec2(88000., 30000.), .2), 0.); float wa = pct(n1.r, P0.xy); vec4 n2 = textureLod(N, vec3(w / vec2(26000., 5200.) + wa * .35, .6), 0.), n3 = textureLod(N, vec3(w / vec2(9000., 1500.) + n2.r * .4, .1), 0.);
+  float ci = smoothstep(.34, .95, wa * .62 + pct(n2.r, P0.xy) * .30 + pct(n3.r, P0.xy) * .14) * smoothstep(.02, .16, d.y); vec3 cc = mix(vec3(.98, .60, .52), vec3(1.65, .92, .52), smoothstep(-.3, .9, mu)) * (.78 + 1.9 * hg(mu, .6)); sky = mix(sky, cc, ci * .62);
+  // cumulus
+  float t0 = shell(d, B0), t1 = shell(d, B1); vec3 col = vec3(0.); float T = 1., wd = 0., ws = 0., far = 88000.;
+  if (t0 < far) {
+    t1 = min(t1, far); float t = t0 + 90. * hsh(gl_FragCoord.xy + off * 911.), ph[4]; int miss = 99; for (int i = 0; i < 4; i++) { float k = pow(.6, float(i)); ph[i] = mix(hg(mu, -.18 * k), hg(mu, .80 * k), .55) + .015; }
+    vec3 sun = vec3(1., .535, .245) * 27., top = vec3(.50, .62, .72) * 1.15, und = vec3(.80, .53, .47) * 1.10;
+    for (int i = 0; i < 2600 && t < t1; i++) {
+      vec3 p = d * t; float cv = cover(p.xz), big = 110. + t * .0022, small = 14. + t * .0006;
+      if (miss > 12) { if (dens(p, cv, false) > 0.) { t -= big; miss = 0; } t += miss == 0 ? small : big; continue; }
+      float s = dens(p, cv, true), dt = small; t += dt; if (s <= 0.) { miss++; continue; } miss = 0;
+      float lt = 0., L = 40.; vec3 lp = p; for (int j = 0; j < 9; j++) { lp += S * L * .5; lt += dens(lp, cover(lp.xz), j < 5) * L; lp += S * L * .5; L *= 1.62; }
+      float h = clamp((alt(p) - B0) / (B1 - B0), 0., 1.), sig = .020, e = 0.; for (int k = 0; k < 4; k++) { float a = pow(.42, float(k)); e += a * ph[k] * exp(-lt * sig * a); } e *= mix(1., 1. - exp(-s * 5.), .5);
+      vec3 li = sun * e + mix(und, top, smoothstep(0., .5, h)) * (.42 + .50 * smoothstep(0., .6, h)) * (1. - .35 * s); float a = 1. - exp(-s * sig * dt); col += T * a * li; wd += T * a * t; ws += T * a; T *= 1. - a; if (T < .01) { T = 0.; break; } }
+      if (ws > 0.) { float D = wd / ws, f = 1. - exp(-pow(D / 40000., 1.35)); col = mix(col, clear(normalize(vec3(d.x, max(d.y, .02), d.z))) * (1. - T), f); } }
+  sky = sky * T + col; sky += vec3(1., .55, .25) * .10 * pow(max(mu, 0.), 10.) * (1. - T);
+  o = vec4(pow(clamp(sky / 6., 0., 1.), vec3(1. / 2.2)) + (hsh(gl_FragCoord.xy + 13.) - .5) / 255., 1.);
+}`;
+const sh = (t, s) => { const x = g.createShader(t); g.shaderSource(x, s); g.compileShader(x); if (!g.getShaderParameter(x, g.COMPILE_STATUS)) console.error('SHADER ' + g.getShaderInfoLog(x)); return x; };
+const prog = (f) => { const p = g.createProgram(); g.attachShader(p, sh(g.VERTEX_SHADER, vs)); g.attachShader(p, sh(g.FRAGMENT_SHADER, f)); g.bindAttribLocation(p, 0, 'p'); g.linkProgram(p); return p; };
+const b = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
+const n = 128, t = g.createTexture(); g.bindTexture(g.TEXTURE_3D, t); g.texStorage3D(g.TEXTURE_3D, 8, g.RGBA8, n, n, n); for (const k of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T, g.TEXTURE_WRAP_R]) g.texParameteri(g.TEXTURE_3D, k, g.REPEAT); g.texParameteri(g.TEXTURE_3D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); g.texParameteri(g.TEXTURE_3D, g.TEXTURE_MAG_FILTER, g.LINEAR);
+const np = prog(noise), fb = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, fb); g.useProgram(np); g.viewport(0, 0, n, n); for (let i = 0; i < n; i++) { g.framebufferTextureLayer(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, t, 0, i); g.uniform1f(g.getUniformLocation(np, 'z'), (i + 0.5) / n); g.drawArrays(g.TRIANGLES, 0, 3); }
+const px = new Uint8Array(n * n * 4), H4 = [0, 1, 2, 3].map(() => new Float64Array(256)); for (let i = 0; i < n; i += 4) { g.framebufferTextureLayer(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, t, 0, i); g.readPixels(0, 0, n, n, g.RGBA, g.UNSIGNED_BYTE, px); for (let k = 0; k < px.length; k++) H4[k & 3][px[k]]++; }
+const pc = (h, p) => { let s = 0, T = h.reduce((a, b) => a + b); for (let i = 0; i < 256; i++) { s += h[i]; if (s >= T * p) return i / 255; } }; const Q = H4.map((h) => [pc(h, 0.03), pc(h, 0.97)]); console.log('noise', JSON.stringify(Q));
+g.generateMipmap(g.TEXTURE_3D); g.bindFramebuffer(g.FRAMEBUFFER, null);
+const mp = prog(main); g.useProgram(mp); const U = (k) => g.getUniformLocation(mp, k); const az = (+q.get('az') || 0) * Math.PI / 180, el = (+q.get('el') || 8) * Math.PI / 180; g.uniform3f(U('S'), Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
+g.uniform4f(U('P0'), ...Q[0], ...Q[0]); g.uniform4f(U('P1'), ...Q[1], ...Q[1]);
+for (let y = 0; y < TY; y++) for (let x = 0; x < TX; x++) { g.viewport(x * W / TX, y * H / TY, W / TX, H / TY); g.uniform2f(U('off'), x / TX, y / TY); g.uniform2f(U('sc'), 1 / TX, 1 / TY); g.drawArrays(g.TRIANGLES, 0, 3); g.finish(); await new Promise((r) => setTimeout(r)); }
+window.done = true;
+</script>
