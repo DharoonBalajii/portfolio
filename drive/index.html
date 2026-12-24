@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pearl Run, a drive through Dharoon Balajii’s projects</title>
+<meta name="description" content="Six projects built this city. Outrun it as it breaks, and pick up one pearl from each.">
+<meta name="author" content="Dharoon Balajii">
+<meta property="og:title" content="Pearl Run, a drive through Dharoon Balajii’s projects">
+<meta property="og:description" content="Six projects built this city. Outrun it as it breaks, and pick up one pearl from each.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#10232b">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<script>document.documentElement.classList.add('js')</script>
+<link rel="stylesheet" href="/src/drive/ui/drive.css">
+</head>
+<body data-state="load">
+<canvas id="view" aria-hidden="true"></canvas>
+<script>
+  // Until the city is built: the last page's final picture, or else the empty street, seen from where the camera is going to stand.
+  (function () {
+    var t = null, i = new Image(), a = innerWidth / innerHeight; i.className = 'still'; i.alt = ''; i.decoding = 'sync';
+    try { t = JSON.parse(sessionStorage.getItem('pearl-trip')); } catch (e) {}
+    if (t && t.still && Date.now() - t.at < 15000) { i.src = t.still; document.documentElement.dataset.came = t.kind; }
+    else if (a > 1.05) i.src = '/drive/gate-wide.webp';
+    else { i.src = '/drive/gate-tall.webp'; i.style.cssText = 'inset: auto; left: 50%; top: 50%; translate: -50% -50%; width: auto; max-width: none; height: ' + 76 / Math.tan((52 * (a < 1 ? Math.min(1.5, 1 + (1 - a) * 0.75) : 1) * Math.PI) / 360) + '%'; }
+    document.body.append(i);
+  })();
+</script>
+<div class="shade" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="wordmark home" href="/">Dharoon Balajii</a>
+  <div class="toggles">
+    <a class="home" href="/"><span class="wide">Back to the portfolio</span><span class="slim">Portfolio</span></a>
+    <button type="button" id="open">Projects</button>
+    <button type="button" class="minor sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="mute" d="m16 9.5 5 5m0-5-5 5"/></svg><span class="word">Sound on</span></button>
+    <button type="button" class="minor motion">Motion on</button>
+  </div>
+</header>
+
+<main>
+  <section class="title" id="title" aria-labelledby="name">
+    <h1 class="lockup" id="name"><span class="ln"><span class="sw">P</span>earl Run</span></h1>
+    <p class="lede">My six projects built this city. Outrun it as it breaks.</p>
+    <div class="actions">
+      <button type="button" class="btn" id="drive" disabled><span class="btn__fill" aria-hidden="true"></span><span id="drive-label">Building the city</span></button>
+      <button type="button" class="quiet" id="watch" disabled>Just watch</button>
+    </div>
+    <div class="setup">
+      <fieldset class="choice paint">
+        <legend>Paint</legend>
+        <label><input type="radio" name="paint" value="pearl" checked><span class="bead bead--pearl"></span><span class="name">Pearl</span></label>
+        <label><input type="radio" name="paint" value="coral"><span class="bead bead--coral"></span><span class="name">Coral</span></label>
+        <label><input type="radio" name="paint" value="lagoon"><span class="bead bead--lagoon"></span><span class="name">Lagoon</span></label>
+        <label><input type="radio" name="paint" value="night"><span class="bead bead--night"></span><span class="name">Night</span></label>
+      </fieldset>
+      <fieldset class="choice quality">
+        <legend>Quality</legend>
+        <label><input type="radio" name="quality" value="auto" checked><span class="pick">Auto<span class="picked" id="picked"></span></span></label>
+        <label><input type="radio" name="quality" value="low"><span class="pick">Low</span></label>
+        <label><input type="radio" name="quality" value="medium"><span class="pick">Medium</span></label>
+        <label><input type="radio" name="quality" value="high"><span class="pick">High</span></label>
+        <label><input type="radio" name="quality" value="ultra"><span class="pick">Ultra</span></label>
+      </fieldset>
+      <p class="keys keys--keyboard"><kbd>A</kbd><kbd>D</kbd> or arrows to steer, <kbd>Space</kbd> to drift, <kbd>Shift</kbd> to boost</p>
+      <p class="keys keys--touch">Hold the left or right half to steer. The throttle is automatic.</p>
+    </div>
+    <noscript><p class="lede">The drive needs JavaScript. <a href="/">The portfolio reads fine without it.</a></p></noscript>
+  </section>
+
+  <div class="hud" id="hud" aria-hidden="true">
+    <canvas class="hud__string" id="string"></canvas>
+    <p class="hud__say" id="toast"></p>
+    <p class="hud__hurry" id="hurry"></p>
+    <canvas class="hud__dash" id="dash"></canvas>
+    <div class="pads">
+      <button type="button" class="pad" data-pad="drift" tabindex="-1">Drift</button>
+      <button type="button" class="pad" data-pad="boost" tabindex="-1">Boost</button>
+    </div>
+  </div>
+
+  <button type="button" class="shard" id="shard" hidden><span class="shard__name"></span><span class="shard__lede"></span><span class="shard__more"></span></button>
+  <p class="caption" id="caption" hidden></p>
+  <button type="button" class="quiet skip-film" id="skip" hidden>Skip</button>
+
+  <section class="end" id="end" aria-labelledby="end-name" hidden>
+    <h2 class="lockup lockup--mid" id="end-name" tabindex="-1"><span class="ln"><span class="sw">B</span>ack in</span> <span class="ln">one piece</span></h2>
+    <dl class="facts" id="facts"></dl>
+    <ul class="found" id="found"></ul>
+    <div class="actions">
+      <button type="button" class="btn" id="again">Drive again</button>
+      <a class="quiet" href="mailto:hello@dharoonbalajii.space">Email me</a>
+      <a class="quiet home" href="/">Back to the portfolio</a>
+    </div>
+  </section>
+</main>
+
+<p class="visually-hidden" role="status" id="status"></p>
+
+<dialog class="sheet" id="sheet" aria-labelledby="sheet-name">
+  <div class="sheet__side">
+    <h2 id="sheet-name">Six projects</h2>
+    <div class="tabs" role="tablist" aria-label="Projects" aria-orientation="vertical"></div>
+    <label class="picture">Quality <select id="picture"><option value="auto">Auto</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
+    <p class="picture-note" id="picture-note" hidden>A new quality starts the drive over.</p>
+    <div class="switches">
+      <button type="button" class="sound">Sound on</button>
+      <button type="button" class="motion">Motion on</button>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn" id="resume">Keep driving</button>
+      <button type="button" class="quiet" id="restart">Start again</button>
+      <a class="quiet home" href="/">Back to the portfolio</a>
+    </div>
+  </div>
+  <div class="sheet__pages">
+    <article class="page" data-world="1" data-name="Gitpath">
+      <h3 class="lockup"><span class="ln"><span class="sw" style="--kern: 0.06em">G</span>itpath</span></h3>
+      <p class="lede">Give it any GitHub repository and it builds a course: lessons, quizzes and an AI tutor.</p>
+      <p>The code is analysed without AI first. The model writes each course once, and every learner after that reads it from the database.</p>
+      <p class="stack">Next.js, TypeScript, BullMQ, Redis, Postgres, Prisma, Docker</p>
+      <p class="links"><a href="mailto:hello@dharoonbalajii.space?subject=Gitpath%20demo">Ask for a demo</a> <span>The source is private.</span></p>
+    </article>
+    <article class="page" data-world="2" data-name="Raksha Thunai">
+      <h3 class="lockup"><span class="ln"><span class="sw">R</span>aksha</span> <span class="ln ln--in">Thunai</span></h3>
+      <p class="lede">A women’s safety app. One gesture and it starts listening.</p>
+      <p>It understands distress in Indian languages, Tanglish included, then sends guardians your live location. A team project; I wrote most of the code.</p>
+      <p class="stack">Flutter, Dart, TypeScript</p>
+      <p class="links"><a href="https://github.com/DharoonBalajii/raksha-thunai" target="_blank" rel="noopener">Read the code</a></p>
+    </article>
+    <article class="page" data-world="3" data-name="LearnFlow">
+      <h3 class="lockup"><span class="ln"><span class="sw">L</span>earnFlow</span></h3>
+      <p class="lede">Name a hard topic. Get the steps up to it, in your language.</p>
+      <p>It splits a subject into subtopics, ranks the best videos for each and hands you one YouTube playlist, so study time goes on studying.</p>
+      <p class="stack">In development</p>
+    </article>
+    <article class="page" data-world="4" data-name="MindMate">
+      <h3 class="lockup"><span class="ln"><span class="sw" style="--kern: 0.12em">M</span>indMate</span></h3>
+      <p class="lede">A private place for students to talk, any hour of the term.</p>
+      <p>It tracks mood, suggests what might help and gives licensed therapists a structured report. It won Best Freshers at a hackathon.</p>
+      <p class="stack">Python, generative AI</p>
+      <p class="links"><a href="https://github.com/DharoonBalajii/Mindwell" target="_blank" rel="noopener">Read the code</a></p>
+    </article>
+    <article class="page" data-world="5" data-name="Safe Step">
+      <h3 class="lockup"><span class="ln"><span class="sw">S</span>afe Step</span></h3>
+      <p class="lede">A wristband that notices a fall and messages the caretaker on WhatsApp.</p>
+      <p>An ESP32 streams motion data to a live dashboard. Detection runs on that stream, so the person who fell does nothing.</p>
+      <p class="stack">ESP32, React, Supabase, Firebase, Twilio</p>
+      <p class="links"><a href="https://mdp2026.netlify.app/" target="_blank" rel="noopener">Open the dashboard</a> <a href="https://github.com/DharoonBalajii/SafeStep" target="_blank" rel="noopener">Read the code</a></p>
+    </article>
+    <article class="page" data-world="6" data-name="Socrates Aid">
+      <h3 class="lockup"><span class="ln"><span class="sw">S</span>ocrates</span> <span class="ln ln--in"><span class="sw" style="--kern: 0.07em">A</span>id</span></h3>
+      <p class="lede">An AI tutor that answers a question with a better question.</p>
+      <p>Students get guided to the answer instead of handed it. Teachers get a dashboard, with a Python module doing the analytics.</p>
+      <p class="links"><a href="https://github.com/DharoonBalajii/socrates-aid-app" target="_blank" rel="noopener">Read the code</a></p>
+    </article>
+  </div>
+</dialog>
+
+<script type="module" src="/src/drive/main.js"></script>
+</body>
+</html>
