@@ -10,7 +10,7 @@ const ist = (t) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', 
 
 async function shop(o = {}) {
   const box = [], clock = { t: NOW }; let fail = null;
-  const app = appointments({ file: ':memory:', now: () => clock.t, log: { error() {} }, site: 'https://dharoonbalajii.space', owner: 'owner@example.com', from: 'appointments@dharoonbalajii.space', send: async (m, id) => { if (fail) throw fail; box.push({ ...m, id }); }, ...o });
+  const app = appointments({ file: ':memory:', now: () => clock.t, log: { error() {} }, site: 'https://dharoonbalajii.space', owner: 'owner@example.com', from: 'hello@dharoonbalajii.space', send: async (m, id) => { if (fail) throw fail; box.push({ ...m, id }); }, ...o });
   const s = createServer(app.handle); await new Promise((ok) => s.listen(0, '127.0.0.1', ok)); const at = `http://127.0.0.1:${s.address().port}`;
   const post = (d, headers = {}) => fetch(`${at}/api/appointments`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: typeof d === 'string' ? d : JSON.stringify(d) }).then(async (r) => ({ status: r.status, ...(await r.json()) }));
   return { app, box, clock, at, post, fail: (e) => { fail = e; }, open: () => fetch(`${at}/api/appointments`).then((r) => r.json()), good: (n = 0) => ({ start: app.open()[n] / 1000, name: 'Asha Raman', email: 'asha@example.com', zone: 'Europe/Berlin' }), end: () => { s.close(); app.close(); } };
@@ -28,7 +28,7 @@ test('hours: 31 August leads to the last day of February, and summer time keeps 
 test('a booking takes the hour, confirms to the client and tells the owner', async () => {
   const s = await shop(), d = s.good(3), r = await s.post(d); assert.equal(r.status, 201); await s.app.tick();
   assert.deepEqual(s.box.map((m) => m.to[0]), ['asha@example.com', 'owner@example.com']); const [client, owner] = s.box;
-  assert.match(client.subject, /^Confirmed: Fri 25 Dec, 11:30 am$/); assert.match(client.text, /Central European Standard Time/); assert.equal(client.reply_to, 'owner@example.com'); assert.match(client.html, /space\/mail\/header\.jpg/); assert.match(client.html, /space\/mail\/signature\.png/); assert.match(client.text, /See you then,\nDharoon Balajii/); assert.doesNotMatch(client.html + owner.html, /undefined|null/); assert.doesNotMatch(client.html + client.text, /cancel\//);
+  assert.match(client.subject, /^Confirmed: Fri 25 Dec, 11:30 am$/); assert.match(client.text, /Central European Standard Time/); assert.equal(client.reply_to, 'owner@example.com'); assert.ok(s.box.every((m) => m.from === 'Dharoon Balajii <hello@dharoonbalajii.space>')); assert.match(client.html, /space\/mail\/header\.jpg/); assert.match(client.html, /space\/mail\/signature\.png/); assert.match(client.text, /See you then,\nDharoon Balajii/); assert.doesNotMatch(client.html + owner.html, /undefined|null/); assert.doesNotMatch(client.html + client.text, /cancel\//);
   assert.match(owner.text, /4:00 pm to 5:00 pm, India Standard Time/); assert.match(owner.text, /api\/appointments\/cancel\/[\w-]+\.[\w-]{43}/); assert.equal(owner.reply_to, 'asha@example.com');
   const ics = Buffer.from(client.attachments[0].content, 'base64').toString(); assert.match(ics, /DTSTART:20261225T103000Z\r\nDTEND:20261225T113000Z/); assert.ok(ics.split('\r\n').every((l) => Buffer.byteLength(l) <= 75));
   assert.ok(!(await s.open()).open.includes(d.start)); assert.equal((await s.post({ ...d, email: 'b@example.com' })).status, 409); s.end();
