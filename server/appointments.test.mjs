@@ -28,7 +28,7 @@ test('hours: 31 August leads to the last day of February, and summer time keeps 
 test('a booking takes the hour, confirms to the client and tells the owner', async () => {
   const s = await shop(), d = s.good(3), r = await s.post(d); assert.equal(r.status, 201); await s.app.tick();
   assert.deepEqual(s.box.map((m) => m.to[0]), ['asha@example.com', 'owner@example.com']); const [client, owner] = s.box;
-  assert.match(client.subject, /^Confirmed: Fri 25 Dec, 11:30 am$/); assert.match(client.text, /Central European Standard Time/); assert.equal(client.reply_to, 'owner@example.com'); assert.doesNotMatch(client.html + client.text, /cancel\//);
+  assert.match(client.subject, /^Confirmed: Fri 25 Dec, 11:30 am$/); assert.match(client.text, /Central European Standard Time/); assert.equal(client.reply_to, 'owner@example.com'); assert.match(client.html, /space\/mail\/header\.jpg/); assert.match(client.html, /space\/mail\/signature\.png/); assert.match(client.text, /See you then,\nDharoon Balajii/); assert.doesNotMatch(client.html + owner.html, /undefined|null/); assert.doesNotMatch(client.html + client.text, /cancel\//);
   assert.match(owner.text, /4:00 pm to 5:00 pm, India Standard Time/); assert.match(owner.text, /api\/appointments\/cancel\/[\w-]+\.[\w-]{43}/); assert.equal(owner.reply_to, 'asha@example.com');
   const ics = Buffer.from(client.attachments[0].content, 'base64').toString(); assert.match(ics, /DTSTART:20261225T103000Z\r\nDTEND:20261225T113000Z/); assert.ok(ics.split('\r\n').every((l) => Buffer.byteLength(l) <= 75));
   assert.ok(!(await s.open()).open.includes(d.start)); assert.equal((await s.post({ ...d, email: 'b@example.com' })).status, 409); s.end();
@@ -59,7 +59,7 @@ test('wrong entries name the field', async () => {
   s.clock.t += 11 * 60_000; for (const x of ['{', 'null', '[]']) assert.equal((await s.post(x)).status, 400); assert.equal((await s.post('x'.repeat(5000))).status, 413); assert.equal((await s.post(d, { Origin: 'https://elsewhere.example' })).status, 403); assert.equal(s.box.length, 0);
   s.clock.t += 11 * 60_000; for (const name of ['Bo', "Siobhán O'Neill-Murphy", 'தரூண் பாலாஜி', 'José M. García']) assert.equal((await s.post({ ...s.good(5), name, email: `${name.length}@example.com` }, { 'cf-connecting-ip': name.length + '' })).status, 201, name); s.end();
 });
-test('limits: two appointments per address, four a day per visitor, twelve tries', async () => {
+test('limits: two appointments per address, eight a day per visitor, twelve tries', async () => {
   const s = await shop(); for (const want of [201, 201, 429]) assert.equal((await s.post(s.good())).status, want);
   for (const [i, want] of [201, 201, 201, 201, 201, 201, 429].entries()) /* eight a day from one address: a whole campus can share it */ assert.equal((await s.post({ ...s.good(), email: `p${i}@example.com` })).status, want); for (let i = 0; i < 6; i++) await s.post({}); assert.match((await s.post({})).error, /ten minutes/); s.end();
 });
