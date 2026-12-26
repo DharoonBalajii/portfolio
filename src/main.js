@@ -2,6 +2,7 @@ import { createStage } from './stage.js';
 import { createRide } from './ride.js';
 import { pack, unpack, picture, kept, keep, parked } from './trip.js';
 import { createStrike } from './strike.js';
+import { createTour } from './tour.js';
 import { sound, crack, shatter, wake, knock, rush, land, mixRide, playRide } from './sound.js';
 import './book.js';
 
@@ -61,6 +62,7 @@ function smash() {
   if (state.target === 1) return;
   state.target = 1; state.holding = false; state.shake = 1; hold.disabled = true;
   shatter();
+  if (!strike.idle && strike.alone) return; // the tour goes on by itself
   const pause = strike.idle ? 1300 : 1850; // long enough to watch the pearl come to rest
   // The shards leave, then the page follows them to the first project unless the visitor takes over.
   const token = ++glide, from = scrollY;
@@ -102,7 +104,7 @@ addEventListener('pointermove', (e) => { state.pointer = [e.clientX / innerWidth
 
 /* ---------- the drive to the game and back ---------- */
 const hero = scenes[0], still = $('.still'), trip = unpack(), seat = document.createElement('a');
-let stage, ride, y = scrollY, leaving = false, grip = null; // y: where the picture is, a little behind the scroll bar
+let stage, ride, tour, y = scrollY, leaving = false, grip = null; // y: where the picture is, a little behind the scroll bar
 seat.className = 'seat'; seat.href = '/drive/'; seat.tabIndex = -1; seat.hidden = true; seat.setAttribute('aria-hidden', 'true'); hero.querySelector('.stage').append(seat);
 const quiet = () => calm.matches || !state.moving, wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), soon = (ms) => new Promise((_, no) => setTimeout(no, ms, new Error('The car takes too long to load')));
 
@@ -138,7 +140,7 @@ async function whole() {
 async function drive(e) {
   const to = e.currentTarget.href;
   if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // a new tab stays a new tab
-  parked(true); if (!ride || quiet()) return; e.preventDefault(); if (leaving) return; leaving = true;
+  tour?.stop(); parked(true); if (!ride || quiet()) return; e.preventDefault(); if (leaving) return; leaving = true;
   root.dataset.ride = 'in'; toggleMenu(false); grip = new AbortController(); for (const k of ['wheel', 'touchmove']) addEventListener(k, (x) => x.preventDefault(), { passive: false, signal: grip.signal });
   try {
     await Promise.all([Promise.race([ride.ready(), soon(1600)]), whole()]); if (!ride.spot) throw new Error('No room for the car');
@@ -186,7 +188,7 @@ async function start() {
   measure();
   try { stage = createStage($('#glass'), scenes); } catch (err) {
     console.warn('No WebGL2 here, showing the still page.', err);
-    root.classList.remove('gl');
+    root.classList.remove('gl'); root.classList.add('flat');
     addEventListener('scroll', () => { const p = locate(scrollY); chrome(p.i + p.f); }, { passive: true });
     chrome(0);
     return;
@@ -195,6 +197,12 @@ async function start() {
   $('#glass').addEventListener('webglcontextlost', () => root.classList.remove('inked'));
   $('#glass').addEventListener('webglcontextrestored', () => location.reload());
   ride = createRide(stage.place, { lite: matchMedia('(pointer: coarse)').matches || innerWidth < 832, base: __FILES__, say: playRide }); park(); if (trip?.kind === 'out' && sound.on && !quiet() && ride.spot) { mixRide(...ride.cue(true)).catch(() => {}); wake(); } // the crash comes soon
+  const tours = [...document.querySelectorAll('.tour')]; for (const b of tours) b.addEventListener('click', () => toggleMenu(false));
+  tour = createTour({
+    stops, buttons: tours, still: quiet, watched: () => strike.watched, close: () => strike.release(true),
+    open() { if (state.target || leaving || ride.busy) return false; stage.place.aim(); wake(); strike.hold(true); return !strike.idle; },
+    async rewind() { root.dataset.rewind = ''; await whole(); delete root.dataset.rewind; },
+  });
   const refit = () => { measure(); stage.resize(); park(); strike.refit(); };
   addEventListener('resize', refit);
   new ResizeObserver(refit).observe(document.body);
@@ -206,10 +214,11 @@ async function start() {
     const gone = (now - last) / 1000, dt = clamp(gone, 0, 0.05); last = now;
     if (document.hidden) return;
     if (state.moving) T += dt;
-    y = calm.matches ? scrollY : y + (scrollY - y) * (1 - Math.exp(-Math.min(gone, 0.3) * 10));
+    const led = tour.step(dt); // on the tour the picture is exactly where the page is, in the same frame
+    y = led ?? (calm.matches ? scrollY : y + (scrollY - y) * (1 - Math.exp(-Math.min(gone, 0.3) * 10)));
     // the world may trail the text a little, never so far that the text sits on the wrong colour
     y = clamp(y, scrollY - innerHeight * 0.3, scrollY + innerHeight * 0.3);
-    if (Math.abs(scrollY - y) < 0.2) y = scrollY;
+    if (led === null && Math.abs(scrollY - y) < 0.2) y = scrollY;
     const at = locate(y);
 
     // hold and the pearl goes for the glass, let go and both recover
@@ -238,6 +247,6 @@ async function start() {
   };
   requestAnimationFrame(frame);
   if (trip?.kind === 'out' && !quiet()) home(trip); else { delete root.dataset.ride; still?.remove(); if (parked()) home(); else if (!navigator.connection?.saveData && !quiet()) setTimeout(warm, 2500); }
-  if (import.meta.env.DEV) window.__ride = { ride, home, state, stage, strike, stop: () => { byHand = true; }, step: (ms) => frame(last + ms) };
+  if (import.meta.env.DEV) window.__ride = { ride, home, state, stage, strike, tour, stop: () => { byHand = true; }, step: (ms) => frame(last + ms) };
 }
 start();

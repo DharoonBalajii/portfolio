@@ -70,6 +70,23 @@ main, .top, .dock { transition: opacity var(--dur-long) var(--ease-out); }
 .dock__motion:active { transform: translateY(1px); }
 .dock__panel :is(a, button):hover, .dock__panel a[aria-current] { background: var(--color-dock-2); }
 
+/* the tour: the page moves by itself. A ring fills up as it goes, like the one on the hold button */
+.tour { border: 0; background: none; color: inherit; cursor: pointer; white-space: nowrap; font-weight: 650; }
+.tour:disabled { opacity: 0.5; cursor: not-allowed; }
+.tour--words { padding: var(--space-xs) 0; min-width: 6.7em; text-align: left; text-decoration: underline; text-decoration-thickness: from-font; text-underline-offset: 0.22em; }
+.tour--words:hover { text-decoration-thickness: 2px; } .tour--words:active { opacity: 0.7; }
+.dock__tour { display: flex; align-items: center; gap: var(--space-xs); min-height: 48px; min-width: 6.4rem; padding-inline: var(--space-sm) var(--space-md); border-radius: var(--radius-pill); }
+.dock__tour:hover { background: var(--color-dock-2); } .dock__tour:active { transform: translateY(1px); }
+.dock__tour svg { width: 24px; flex: none; fill: currentColor; }
+.dock__tour circle { fill: none; stroke: color-mix(in oklab, currentColor 30%, transparent); stroke-width: 1.8; }
+.dock__tour .gone { stroke: var(--w1-glow); stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--gone, 0)); rotate: -90deg; transform-origin: center; visibility: hidden; }
+.dock__tour.on .gone { visibility: visible; } .dock__tour .pause, .dock__tour.on .play { display: none; } .dock__tour.on .pause { display: inline; }
+html:not(.js) .tour, .flat .tour { display: none; }
+/* on the way the words dissolve between two sections instead of being pushed out */
+.scene :is(.copy, .pieces) { transition: opacity var(--dur-long) var(--ease-out); }
+[data-touring][data-crossing] .scene :is(.copy, .pieces) { opacity: 0; }
+[data-rewind] main { opacity: 0; transition-duration: 160ms; }
+
 /* scenes */
 .scene { --ink: var(--color-dark); color: var(--ink); height: 200vh; height: 200svh; background: linear-gradient(var(--top), var(--bot)); }
 .inked .scene { background: none; }
@@ -102,7 +119,7 @@ main, .top, .dock { transition: opacity var(--dur-long) var(--ease-out); }
 .links a { font-weight: 650; padding-block: var(--space-xs); }
 .links a:hover, .pieces a:hover { text-decoration-thickness: 2px; }
 .links a:active, .pieces a:active { opacity: 0.7; }
-.links span { font-size: var(--text-sm); }
+.links > span { font-size: var(--text-sm); }
 
 .scene--hero .lockup { align-self: center; grid-row: 2; }
 .scene--hero .copy { grid-row: 3; grid-column: 1 / 7; gap: var(--space-xs); margin-bottom: max(0px, 13svh - 76px); }
@@ -149,6 +166,8 @@ html:not(.gl) .hold { display: none; }
   .toggles { gap: 0; }
   .toggles .motion { display: none; }
   .dock__motion { display: block; }
+  .dock__tour { min-width: 48px; padding: 0; justify-content: center; }
+  .dock__tour .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .toggles svg { display: block; }
   .toggles .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   #sound { justify-content: center; width: 44px; padding: 0; margin-right: calc(-1 * var(--space-xs)); }
@@ -186,6 +205,8 @@ html:not(.gl) .hold { display: none; }
 }
 
 /* the smallest phones */
+@media (max-width: 24rem) { .dock__menu { min-width: 10.25rem; } .dock .btn { padding-inline: var(--space-md); } }
+@media (max-width: 21rem) { .dock__menu { min-width: 9.75rem; padding-inline: var(--space-sm); } .dock .btn { padding-inline: var(--space-sm); } }
 @media (max-width: 52rem) and (max-height: 38rem), (max-width: 22rem) {
   .hold { width: 104px; height: 104px; font-size: 0.8125rem; margin-bottom: var(--space-xs); }
   .scene--hero .lockup { padding-top: var(--space-lg); }

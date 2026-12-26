@@ -39,7 +39,7 @@
       <h1 class="lockup lockup--hero"><span class="ln"><span class="sw" style="--kern: -0.01em">D</span>haroon</span> <span class="ln">Balajii</span></h1>
       <div class="copy">
         <p class="lede">Second-year computer science at VIT Vellore.</p>
-        <p class="links"><a href="/drive/">Or drive through it</a></p>
+        <p class="links"><button type="button" class="tour tour--words" data-off="Take the tour" data-on="Pause the tour"><span class="word">Take the tour</span></button> <a href="/drive/">Or drive through it</a></p>
       </div>
       <button type="button" class="hold" id="hold">
         <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56"/><circle class="hold__ring" cx="60" cy="60" r="56" pathLength="1"/></svg>
@@ -205,6 +205,10 @@
   <button type="button" class="dock__menu" id="menu" aria-expanded="false" aria-controls="contents">
     <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7.5h12M4 12.5h12"/></svg>
     <span class="visually-hidden">Sections, now at</span> <span id="here">The glass</span>
+  </button>
+  <button type="button" class="tour dock__tour" data-off="Tour" data-on="Pause">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><circle class="gone" cx="12" cy="12" r="10.5" pathLength="1"/><path class="play" d="M9.7 7.6v8.8l7-4.4z"/><path class="pause" d="M8.6 8h2.3v8H8.6zm4.5 0h2.3v8h-2.3z"/></svg>
+    <span class="word">Tour</span>
   </button>
   <a class="btn" href="mailto:hello@dharoonbalajii.space">Email me</a>
 </nav>
