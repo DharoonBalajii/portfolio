@@ -161,8 +161,9 @@ html:not(.gl) .hold { display: none; }
   .lockup, .lockup--split, .scene[data-world] .lockup:not(.lockup--mid, .lockup--hero) { font-size: 15.4vw; }
   .scene--hero .copy, .scene--contact .copy { margin-bottom: max(0px, 14svh - 68px); }
   .lockup--mid { font-size: 12.2vw; }
-  .lockup--hero, .scene--contact .lockup { font-size: min(13.4vw, 10.2vh); text-wrap: balance; } /* a squarish window: the lines end before the button and the text begin */
-  .lockup--hero .ln, .scene--contact .ln { display: inline; }
+  .lockup--hero { font-size: min(17.4vw, 13vh); }
+  .scene--contact .lockup { font-size: min(13.4vw, 10.2vh); text-wrap: balance; } /* a squarish window: the lines end before the button and the text begin */
+  .scene--contact .ln { display: inline; }
   .hold { grid-column: 1 / -1; grid-row: 2; justify-self: end; margin-bottom: var(--space-lg); width: 128px; height: 128px; font-size: 0.9375rem; }
   .lockup--split { display: block; margin-bottom: 0; padding-left: 0.1em; }
   .lockup--split .ln { display: inline-block; }
@@ -196,7 +197,7 @@ html:not(.gl) .hold { display: none; }
 /* a phone held sideways: the headline on two lines, the words beneath it, then the car, then the button */
 @media (max-height: 30rem) and (min-width: 34rem) {
   .scene--hero .stage { padding-top: 56px; padding-bottom: 76px; }
-  .scene--hero .lockup { grid-row: 2; align-self: start; padding-top: 0; font-size: min(7.4vw, 20vh); text-wrap: balance; }
+  .scene--hero .lockup { grid-row: 2; align-self: start; padding-top: var(--space-md); font-size: min(7.4vw, 20vh); text-wrap: balance; }
   .lockup--hero .ln { display: inline; }
   .scene--hero .copy { grid-column: 1 / 9; margin-bottom: 0; gap: 0; }
   .scene--hero .lede { max-width: 31ch; font-size: 1.0625rem; line-height: 1.4; }
