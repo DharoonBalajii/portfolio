@@ -47,7 +47,7 @@ export function surfaces(pipe, U) {
 export function letters(rows, w, h, draw, mip = true) {
   const c = document.createElement('canvas'); c.width = w; c.height = h * rows.length; const g = c.getContext('2d'); g.textBaseline = 'middle';
   rows.forEach((r, i) => { g.save(); g.translate(0, i * h); g.beginPath(); g.rect(0, 0, w, h); g.clip(); draw(g, r, w, h, i); g.restore(); });
-  const t = new CanvasTexture(c); t.colorSpace = NoColorSpace; t.wrapS = t.wrapT = ClampToEdgeWrapping; t.generateMipmaps = mip; t.minFilter = mip ? LinearMipmapLinearFilter : LinearFilter; t.anisotropy = 8; t.flipY = false; return t;
+  const t = new CanvasTexture(c); t.onUpdate = () => { c.width = c.height = 1; t.onUpdate = null; }; /* the graphics card has it now */ t.colorSpace = NoColorSpace; t.wrapS = t.wrapT = ClampToEdgeWrapping; t.generateMipmaps = mip; t.minFilter = mip ? LinearMipmapLinearFilter : LinearFilter; t.anisotropy = 8; t.flipY = false; return t;
 }
 export { SRGBColorSpace };
 

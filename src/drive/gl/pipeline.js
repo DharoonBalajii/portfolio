@@ -17,6 +17,9 @@ export const TIERS = {
   high: { fine: 1.24, show: 1.4, book: 1536, scale: 0.56, out: 3, most: [5.6, 1.9], shadow: 2048, cascades: 3, ao: true, ssr: 32, shafts: 12, blur: 16, bloom: 6, parts: 1, half: 2, cube: 192, tex: 1024, lod: 'hi', far: 820 },
   ultra: { fine: 1.5, show: 1.2, book: 1536, scale: 0.85, out: 3, most: [9, 4.2], shadow: 3072, cascades: 3, ao: true, ssr: 56, shafts: 20, blur: 20, bloom: 6, parts: 1, half: 2, cube: 256, tex: 2048, lod: 'hi', far: 950 },
 };
+/** On a phone the page is closed by the system when it takes too much memory. What costs the most there and shows the least on a small screen is smaller: the fire, the shadow map, the surfaces, the sky and the lettering. */
+const PHONE = { low: { book: 512 }, medium: { book: 512, shadow: 1024, tex: 512 }, high: { book: 768, shadow: 1536, tex: 768 }, ultra: { book: 768, shadow: 1536, tex: 768, cube: 192, scale: 0.7, most: [5.6, 2.6], ssr: 40, shafts: 16 } };
+export const tierFor = (name, phone) => (phone ? { ...TIERS[name], ...PHONE[name], lean: true } : TIERS[name]);
 /** The least a tier shrinks to. Below this the picture would look soft, so a machine that still can't keep up draws fewer pictures instead: an even 30 a second. */
 export const LEAST = 0.6;
 

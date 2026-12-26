@@ -32,5 +32,5 @@ export function tyreMark() {
   const c = document.createElement('canvas'); c.width = 2048; c.height = 128; const g = c.getContext('2d'), F = '"Hanken Grotesk", "Hanken Grotesk Variable", sans-serif'; g.fillStyle = '#000'; g.fillRect(0, 0, 2048, 128); g.fillStyle = '#fff'; g.textBaseline = 'middle';
   const put = (t, x, size, weight, gap, dim = 1) => { g.font = `${weight} ${size}px ${F}`; g.globalAlpha = dim; const w = [...t].reduce((s, k) => s + g.measureText(k).width + gap, -gap); let at = x - w / 2; g.textAlign = 'left'; for (const k of t) { g.fillText(k, at, 68); at += g.measureText(k).width + gap; } g.globalAlpha = 1; };
   put('PEARL RUN', 1024, 118, 800, 14); put('275/35 R20', 330, 44, 600, 4, 0.55); put('GRAND TOURING', 1760, 40, 600, 5, 0.55);
-  const t = new CanvasTexture(c); t.colorSpace = NoColorSpace; t.wrapS = RepeatWrapping; t.wrapT = ClampToEdgeWrapping; t.minFilter = LinearMipmapLinearFilter; t.anisotropy = 8; t.flipY = false; return t;
+  const t = new CanvasTexture(c); t.onUpdate = () => { c.width = c.height = 1; t.onUpdate = null; }; /* the graphics card has it now */ t.colorSpace = NoColorSpace; t.wrapS = RepeatWrapping; t.wrapT = ClampToEdgeWrapping; t.minFilter = LinearMipmapLinearFilter; t.anisotropy = 8; t.flipY = false; return t;
 }

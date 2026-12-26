@@ -21,6 +21,6 @@ export function signAtlas(big) {
   poster(3, ['#0d3b40', '#1a6d6b'], () => { for (let i = 0; i < 11; i++) pearl(560 + i * 44, 250 - Math.sin(i / 10 * 3.14) * -50 - 60, 20); text('Pearl City', 60, 120, 480, 110, D, '#fbeee0'); text('is home', 60, 218, 480, 110, D, '#fbeee0'); });
   poster(4, ['#f5ece0', '#eecfb8'], () => { text('Bring me something to break', 512, 128, 900, 96, D, '#12343b', 'center'); text('An internship, a hackathon, or a bug nobody else can find', 512, 216, 860, 38, B, '#12343b', 'center', 600); text('dharoonbalajii.space', 512, 278, 600, 34, B, '#a8371f', 'center', 700); });
   poster(5, ['#e9a7a4', '#e0604a'], () => { g.strokeStyle = '#fff3e6'; g.lineWidth = 26; g.beginPath(); g.ellipse(850, 172, 104, 74, -0.4, 0, 7); g.stroke(); g.fillStyle = '#12343b'; g.beginPath(); g.arc(770, 212, 25, 0, 7); g.fill(); text('Fell over?', 60, 118, 600, 108, D, '#2a0f12'); text('Someone already knows', 60, 214, 620, 84, D, '#2a0f12'); text('Safe Step', 62, 288, 500, 34, B, '#2a0f12', 'left', 600); });
-  const t = new CanvasTexture(c); t.colorSpace = NoColorSpace; t.wrapS = t.wrapT = ClampToEdgeWrapping; t.minFilter = LinearMipmapLinearFilter; t.anisotropy = 8; t.flipY = false; return t;
+  const t = new CanvasTexture(c); t.onUpdate = () => { c.width = c.height = 1; t.onUpdate = null; }; /* the graphics card has it now */ t.colorSpace = NoColorSpace; t.wrapS = t.wrapT = ClampToEdgeWrapping; t.minFilter = LinearMipmapLinearFilter; t.anisotropy = 8; t.flipY = false; return t;
 }
 export { SRGBColorSpace };

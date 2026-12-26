@@ -22,7 +22,7 @@ export function boardAtlas(big) {
     const x = (i % 2) * 1024, y = 2048 + (i >> 1) * 256, warn = kind === 'warn', sky = kind === 'sky'; g.fillStyle = warn ? '#f0a02c' : sky ? '#f3ede2' : '#0d5c58'; g.fillRect(x, y, 1024, 256); g.strokeStyle = g.fillStyle = warn ? '#20130a' : sky ? '#12343b' : '#f8f4ea'; g.lineWidth = 7; g.beginPath(); g.roundRect(x + 16, y + 16, 992, 224, 22); g.stroke(); g.textAlign = 'left';
     if (sky) { g.textAlign = 'center'; fit(a, x + 512, y + 104, 860, 128, D); fit(b, x + 512, y + 196, 860, 46, B, 600); return; } fit(a, x + 54, y + (warn ? 108 : 134), warn ? 620 : 560, 124, D); if (warn) { fit(b, x + 58, y + 196, 600, 56, B, 700); for (let q = 0; q < 6; q++) { g.beginPath(); g.moveTo(x + 700 + q * 48, y + 200); g.lineTo(x + 740 + q * 48, y + 60); g.lineTo(x + 764 + q * 48, y + 60); g.lineTo(x + 724 + q * 48, y + 200); g.fill(); } return; } fit(b, x + 660, y + 134, 210, 84, B, 600); arrow(x + 936, y + 128, 62, kind);
   });
-  const t = new CanvasTexture(c); t.colorSpace = NoColorSpace; t.wrapS = t.wrapT = ClampToEdgeWrapping; t.minFilter = LinearMipmapLinearFilter; t.anisotropy = 8; t.flipY = false; return t;
+  const t = new CanvasTexture(c); t.onUpdate = () => { c.width = c.height = 1; t.onUpdate = null; }; /* the graphics card has it now */ t.colorSpace = NoColorSpace; t.wrapS = t.wrapT = ClampToEdgeWrapping; t.minFilter = LinearMipmapLinearFilter; t.anisotropy = 8; t.flipY = false; return t;
 }
 
 /** Four cells: broad leaves, small leaves with blossom, palmyra fan, coconut frond. */

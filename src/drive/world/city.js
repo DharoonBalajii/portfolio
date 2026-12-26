@@ -142,7 +142,7 @@ const tex = (d, w, h) => { const t = new DataTexture(d, w, h, RGBAFormat, FloatT
 export function buildCity(U, kit, tier) {
   const { blds, far, ins } = layout(), all = [...blds, ...far], NB = 1024, bd = new Float32Array(8 * NB * 4), sd = new Float32Array(256 * 8 * 4);
   all.forEach((b, i) => { bd.set([...b.O, b.ang, b.w, b.h, b.dep, b.layer, ...b.wall, b.seed, ...b.trim, b.tile, ...b.frame, 0, ...b.cloth, 0], i * 32); sd.set([NEVER, 2, 1, NEVER], i * 4); });
-  const uBst = { value: tex(sd, 256, 8) }, uni = { uBld: { value: tex(bd, 8, NB) }, uBst, uSigns: { value: signAtlas(tier.tex > 600) } };
+  const uBst = { value: tex(sd, 256, 8) }, uni = { uBld: { value: tex(bd, 8, NB) }, uBst, uSigns: { value: signAtlas(tier.tex > 600 && !tier.lean) } };
   const fine = tier.lod === 'hi'; let total = 0; for (const L of Object.values(ins)) total += L.length; const rows = Math.ceil(total / 512), id = new Float32Array(1536 * rows * 4), draws = []; let base = 0; uni.uIns = { value: null };
   const cityMesh = (geo, key, lo, start) => {
     const g = new InstancedBufferGeometry(); g.index = geo.index; for (const k of ['position', 'normal', 'uv', 'aux']) g.setAttribute(k, geo.getAttribute(k)); g.instanceCount = 0; const [pc, pr, ph] = DIM[key] || [2, 3, H], bb = geo.boundingBox, w = DIM[key]?.[0] === 1 || key === 'bill' ? bb.max.x - bb.min.x : W, defines = {}; if (key === 'fl') defines.FLOOR = 1; if (['fl', 'rf', 's0', 's1', 'tank', 'acs', 'stair', 'mast', 'bill'].includes(key)) defines.CORE = 1;

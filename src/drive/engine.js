@@ -1,6 +1,6 @@
 // Owns the renderer and every scene. The game hands it a clock, a camera and a car pose.
 import { WebGLRenderer, Scene, Vector2, Vector3, Vector4, Matrix4, PerspectiveCamera } from 'three';
-import { Pipeline, TIERS, LEAST } from './gl/pipeline.js';
+import { Pipeline, tierFor, LEAST } from './gl/pipeline.js';
 import { surfaces } from './gl/textures.js';
 import { loadPack } from './gl/pack.js';
 import { uniforms, loadSky, sunAt, skyDome } from './world/env.js';
@@ -20,8 +20,8 @@ import { at, forward, locate, yaw } from './track.js';
 const BASE = __FILES__;
 
 export class Engine {
-  constructor(canvas, tier = 'high') {
-    this.tierName = tier; this.tier = TIERS[tier]; this.canvas = canvas;
+  constructor(canvas, tier = 'high', phone = false) {
+    this.tierName = tier; this.tier = tierFor(tier, phone); this.canvas = canvas;
     const r = this.r = new WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false });
     if (!r.getContext().getExtension('EXT_color_buffer_float') && !r.getContext().getExtension('EXT_color_buffer_half_float')) throw new Error('This browser cannot draw to high range textures.');
     this.U = uniforms(); this.U.uRoute = { value: routeTexture() }; this.pipe = new Pipeline(r, this.U, this.tier);
@@ -32,7 +32,7 @@ export class Engine {
   window(mesh, sh, s0, s1, o = {}) { if (mesh) (o.scene || this.scene).add(mesh); if (sh) this.shadow.add(sh); this.windows.push({ mesh, sh, s0, s1, far: o.far || 1e9, cast: o.cast ?? 1e9, back: o.back ?? 40 }); }
   async load(progress = () => {}) {
     const t = this.tier, hi = t.lod === 'hi', step = (n, w) => progress(n, w);
-    const [car, kit, things, small] = await Promise.all([loadPack(BASE + (hi ? 'car.bin' : 'car-lo.bin')), loadPack(BASE + 'kit.bin'), loadPack(BASE + 'props.bin'), hi ? loadPack(BASE + 'car-lo.bin') : null, loadSky(this.U, BASE + (hi ? 'sky.webp' : 'sky-lo.webp'))]); step(0.3, 'sky');
+    const [car, kit, things, small] = await Promise.all([loadPack(BASE + (hi ? 'car.bin' : 'car-lo.bin')), loadPack(BASE + 'kit.bin'), loadPack(BASE + 'props.bin'), hi ? loadPack(BASE + 'car-lo.bin') : null, loadSky(this.U, BASE + (hi && !t.lean ? 'sky.webp' : 'sky-lo.webp'))]); step(0.3, 'sky');
     surfaces(this.pipe, this.U); await idle(); step(0.45, 'surfaces');
     const road = this.road = buildRoad(this.U); for (const { mesh, sh } of road.list) this.window(mesh, sh, mesh.userData.s0, mesh.userData.s1, { cast: 130 }); await idle(); step(0.6, 'road');
     const city = this.city = buildCity(this.U, kit, t); for (const d of city.draws) for (const x of [d.hi, d.mid, d.lo, d.cast]) if (x) { if (x !== d.cast) this.scene.add(x.mesh); if (x !== d.mid) this.shadow.add(x.sh); } this.scene.add(city.sky.mesh); this.cube.add(city.proxy.mesh, city.proxyFar.mesh); await idle(); step(0.65, 'city');
