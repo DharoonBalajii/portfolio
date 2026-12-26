@@ -74,3 +74,9 @@ test('Resend: the request it gets, and errors that never contain the key', async
   let got; await resend('test-key', async (url, r) => { got = { url, ...r }; return { ok: true }; })({ subject: 'x' }, 'abc'); assert.equal(got.url, 'https://api.resend.com/emails'); assert.equal(got.headers.Authorization, 'Bearer test-key'); assert.equal(got.headers['Idempotency-Key'], 'abc');
   await assert.rejects(resend('test-key', async () => ({ ok: false, status: 403, json: async () => ({ message: 'The domain is not verified.' }) }))({}, 'x'), (e) => e.status === 403 && /not verified/.test(e.message) && !/test-key/.test(e.message));
 });
+test('the kept list is always the true one: after a booking, after a cancellation, and as time goes by', async () => {
+  const s = await shop(), same = async (why) => assert.deepEqual((await s.open()).open, s.app.open().map((t) => t / 1000), why);
+  await same('at first'); const d = s.good(2); await s.post(d); assert.ok(!(await s.open()).open.includes(d.start)); await same('booked');
+  await s.app.tick(); await fetch(s.box.find((m) => m.to[0] === 'owner@example.com').text.match(/https:\S+cancel\/\S+/)[0].replace('https://dharoonbalajii.space', s.at), { method: 'POST' }); assert.ok((await s.open()).open.includes(d.start)); await same('cancelled');
+  for (const t of [1, HOUR - 1, HOUR, HOUR + 1, 5 * HOUR, 14 * HOUR - 1, 14 * HOUR + 1, DAY, 3 * DAY + 7]) { s.clock.t = NOW + t; await same(`after ${t} ms`); } s.end();
+});

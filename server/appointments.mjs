@@ -4,7 +4,7 @@ import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypt
 import { free, knownZone, HOUR, HOURS } from './slots.mjs';
 import { letter, when, LOOK } from './mail.mjs';
 
-const DAY = 24 * HOUR, KEEP = 90 * DAY; // names and addresses are deleted this long after the appointment
+const QUARTER = HOUR / 4, DAY = 24 * HOUR, KEEP = 90 * DAY; // names and addresses are deleted this long after the appointment
 const NAME = /^[\p{L}\p{M}][\p{L}\p{M} .'’-]{0,78}[\p{L}\p{M}.]$/u, EMAIL = /^[A-Z0-9._%+-]{1,64}@(?:[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?\.)+[A-Z]{2,24}$/i;
 
 /**
@@ -31,6 +31,9 @@ export function appointments({ file, send, now = Date.now, log = console, hours 
   };
   const all = (work) => { db.exec('BEGIN IMMEDIATE'); try { const r = work(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } };
   const open = () => free(now(), new Set(q.taken.all(now()).map((r) => r.start)), hours);
+  /* Working out six months of hours takes a while, so the answer for the page is kept. It is made again after a booking or a cancellation, and every quarter of an hour, because hours and days only ever run out on one. Booking itself always looks afresh. */
+  let kept = null;
+  function list() { const until = Math.ceil(now() / QUARTER); if (kept?.until !== until) kept = { until, text: JSON.stringify({ zone: hours.zone, open: open().map((t) => t / 1000) }) }; return kept.text; }
 
   /* the cancel link in Dharoon's email: nobody can guess it, and it is worked out again instead of being stored */
   const sign = (id) => createHmac('sha256', secret).update(`cancel:${id}`).digest('base64url'), stop = (b) => `${o.site}/api/appointments/cancel/${b.id}.${sign(b.id)}`;
@@ -53,11 +56,11 @@ export function appointments({ file, send, now = Date.now, log = console, hours 
     if (q.today.get(now() - DAY).n >= 25) return no(429, null, 'No more bookings today. Please email me instead.');
     if (often(`book ${who}`, 8, DAY)) return no(429, null, 'That is enough for one day. Please email me instead.');
     const id = randomUUID(), t = now();
-    try { all(() => { q.add.run(id, start, name, email, zone, t); q.post.run(id, 'confirm', t); q.post.run(id, 'notify', t); q.post.run(id, 'remind', start - HOUR); q.post.run(id, 'remind-owner', start - HOUR); }); }
+    try { all(() => { q.add.run(id, start, name, email, zone, t); q.post.run(id, 'confirm', t); q.post.run(id, 'notify', t); q.post.run(id, 'remind', start - HOUR); q.post.run(id, 'remind-owner', start - HOUR); }); kept = null; }
     catch (e) { if (/UNIQUE/.test(e.message)) return no(409, 'start', 'Someone just took that hour. Please pick another one.'); throw e; }
     return { status: 201, body: { start: start / 1000, name, email } };
   }
-  function cancel(b) { return all(() => { const t = now(); if (!q.cancel.run(t, b.id).changes) return false; q.drop.run(b.id); q.post.run(b.id, 'cancelled', t); return true; }); }
+  function cancel(b) { kept = null; return all(() => { const t = now(); if (!q.cancel.run(t, b.id).changes) return false; q.drop.run(b.id); q.post.run(b.id, 'cancelled', t); return true; }); }
 
   let busy = null;
   /** Sends every email that is due. What fails is tried again, later and later. */
@@ -76,12 +79,12 @@ export function appointments({ file, send, now = Date.now, log = console, hours 
   }
 
   /* ---------- web ---------- */
-  const reply = (res, status, body, type = 'application/json') => { res.writeHead(status, { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', ...(type === 'text/html' ? { 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'" } : {}) }); res.end(type === 'text/html' ? body : JSON.stringify(body)); };
+  const reply = (res, status, body, type = 'application/json') => { res.writeHead(status, { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', ...(type === 'text/html' ? { 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'" } : {}) }); res.end(typeof body === 'string' ? body : JSON.stringify(body)); };
   const read = async (req) => { let s = ''; for await (const c of req) { s += c; if (s.length > 4096) throw Object.assign(new Error('Too long'), { status: 413 }); } return s; };
   async function handle(req, res) {
     try {
       const path = new URL(req.url, o.site).pathname.replace(/\/$/, ''), who = req.headers['cf-connecting-ip'] || req.socket.remoteAddress;
-      if (path === '/api/appointments' && req.method === 'GET') return send ? reply(res, 200, { zone: hours.zone, open: open().map((t) => t / 1000) }) : reply(res, 503, { error: 'Booking is not switched on yet.' });
+      if (path === '/api/appointments' && req.method === 'GET') return send ? reply(res, 200, list()) : reply(res, 503, { error: 'Booking is not switched on yet.' });
       if (path === '/api/appointments' && req.method === 'POST') {
         if (!send) return reply(res, 503, { error: 'Booking is not switched on yet.' });
         if (req.headers.origin && new URL(req.headers.origin).host !== (o.dev ? req.headers.host : new URL(o.site).host)) return reply(res, 403, { error: 'Please book on the page itself.' });
