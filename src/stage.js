@@ -126,16 +126,26 @@ export function createStage(canvas, scenes) {
   }
 
   /* sizes */
-  let rt0, rt1, dpr = Math.min(devicePixelRatio || 1, 2), slow = 0, seen = 0;
+  const sharp = Math.min(devicePixelRatio || 1, 2), MEMO = 'glass-sharpness';
+  let rt0, rt1, dpr = sharp, smoothing = 4, first = 12, gaps = [], before = 0, was = 0, settled = false;
+  try { const k = +sessionStorage.getItem(MEMO); if (k >= 0.8 && k < sharp) { dpr = k; smoothing = 2; } } catch { /* private window */ }
   function targets() {
     renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false);
     const v = renderer.getDrawingBufferSize(shared.uRes.value);
     for (const t of [rt0, rt1]) t?.dispose();
-    const opt = { type: HalfFloatType, samples: 4, colorSpace: NoColorSpace, resolveDepthBuffer: false };
+    const opt = { type: HalfFloatType, samples: smoothing, colorSpace: NoColorSpace, resolveDepthBuffer: false };
     rt0 = new WebGLRenderTarget(v.x, v.y, opt); rt1 = new WebGLRenderTarget(v.x, v.y, opt);
   }
   // three smooths the edges of the whole picture again after every render call, up to ten times a frame here. Once, when a picture is finished, is enough.
-  const nothing = new Scene(), begin = (t) => { renderer.setRenderTarget(t); renderer.clear(); if (t) t.samples = 0; }, finish = (t) => { t.samples = 4; renderer.render(nothing, flat); };
+  const nothing = new Scene(), begin = (t) => { renderer.setRenderTarget(t); renderer.clear(); if (t) t.samples = 0; }, finish = (t) => { t.samples = smoothing; renderer.render(nothing, flat); };
+  /** Looks at the last pictures and goes straight to a sharpness this machine can draw. If that did not help, something else sets the pace (a phone saving power draws 30 a second), and the sharp picture comes back. */
+  function adapt() {
+    const gap = gaps.sort((a, b) => a - b)[gaps.length >> 1]; gaps = [];
+    if (before && gap > before * 0.88 && before < 0.04) { dpr = was; smoothing = 4; settled = true; }
+    else if (gap > 0.022 && dpr > 0.8) { before = gap; was = dpr; dpr = Math.max(0.8, dpr * Math.max(0.55, Math.min(0.85, Math.sqrt(0.016 / gap)))); smoothing = 2; }
+    else { before = 0; return; }
+    targets(); try { sessionStorage.setItem(MEMO, dpr); } catch { /* private window */ }
+  }
   let sizeKey = '';
   function resize() {
     const key = `${innerWidth}x${innerHeight}`, widthChanged = !sizeKey.startsWith(`${innerWidth}x`);
@@ -321,10 +331,7 @@ export function createStage(canvas, scenes) {
     splinters.draw(renderer, camera, dt * strike.rate, dt);
 
     /* step the resolution down on machines that cannot keep up */
-    if (++seen > 60 && dpr > 0.8) {
-      slow = dt > 0.024 ? slow + 1 : Math.max(0, slow - 0.5);
-      if (slow > 40) { dpr = Math.max(0.8, dpr - 0.3); slow = 0; seen = 0; targets(); }
-    }
+    if (first > 0) first--; else if (!settled && v.gone < 0.5 && gaps.push(v.gone) >= 24) adapt();
   }
 
   /* tyre smoke, drawn over everything */

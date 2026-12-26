@@ -203,12 +203,14 @@ async function start() {
     open() { if (state.target || leaving || ride.busy) return false; stage.place.aim(); wake(); strike.hold(true); return !strike.idle; },
     async rewind() { root.dataset.rewind = ''; await whole(); delete root.dataset.rewind; },
   });
-  const refit = () => { measure(); stage.resize(); park(); strike.refit(); };
+  const typing = () => document.activeElement?.matches('#book-name, #book-email') && innerWidth === wide; let wide = innerWidth; // the keyboard of a phone makes the window shorter, the picture can stay as it is
+  const refit = () => { measure(); if (typing()) return; wide = innerWidth; drawnAt = -1; stage.resize(); park(); strike.refit(); };
+  $('#book-form').addEventListener('focusout', () => setTimeout(refit, 400));
   addEventListener('resize', refit);
   new ResizeObserver(refit).observe(document.body);
 
   y = scrollY; let last = performance.now(), T = 0, tick = 0, drawn = false;
-  let byHand = false;
+  let byHand = false, drawnAt = -1; const coarse = matchMedia('(pointer: coarse)');
   const frame = (now) => {
     if (!byHand) requestAnimationFrame(frame);
     const gone = (now - last) / 1000, dt = clamp(gone, 0, 0.05); last = now;
@@ -240,13 +242,15 @@ async function start() {
     chrome(at.i + at.f);
     const under = book.getBoundingClientRect().top; // the last words and then the booking sheet pass through the header's strip as well
     root.toggleAttribute('data-crossing', (at.f > 0.12 && at.f < 0.97) || (under < innerHeight && !(under > -8 && under < 110)));
+    // on a phone the booking sheet covers the glass: nothing is drawn behind it while the page stands still
+    const covered = coarse.matches && under < 110 && y === scrollY && y === drawnAt; if (covered) return; drawnAt = y;
     const scene = ride.frame(dt, at.i === 0 ? at.q : 1); seat.hidden = !(ride.parked && scene && ride.metres < 1);
-    stage.draw({ ...at, y, T, strike, ride: scene, car: ride.here, dt, now, held: state.held, broken: state.broken, shake: calm.matches ? 0 : state.shake, pointer: state.pointer, calm: calm.matches });
+    stage.draw({ ...at, y, T, strike, ride: scene, car: ride.here, dt, gone, now, held: state.held, broken: state.broken, shake: calm.matches ? 0 : state.shake, pointer: state.pointer, calm: calm.matches });
     ride.after();
     if (!drawn) { drawn = true; root.classList.add('inked'); }
   };
   requestAnimationFrame(frame);
-  if (trip?.kind === 'out' && !quiet()) home(trip); else { delete root.dataset.ride; still?.remove(); if (parked()) home(); else if (!navigator.connection?.saveData && !quiet()) setTimeout(warm, 2500); }
+  if (trip?.kind === 'out' && !quiet()) home(trip); else { delete root.dataset.ride; still?.remove(); if (parked()) home(); else if (!navigator.connection?.saveData && !quiet()) setTimeout(warm, matchMedia('(pointer: coarse)').matches ? 9000 : 2500); }
   if (import.meta.env.DEV) window.__ride = { ride, home, state, stage, strike, tour, stop: () => { byHand = true; }, step: (ms) => frame(last + ms) };
 }
 start();
