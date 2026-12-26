@@ -14,14 +14,16 @@ let open = new Map(), first, last, shown, day = 0, start = 0, loaded = 0, sendin
 const view = (name) => { for (const v of ['form', 'plain', 'done']) $(v).hidden = v !== name; $('facts').hidden = name !== 'form'; box.dataset.view = name; };
 const wrong = (field, text = '') => { $(`${field}-error`).textContent = text; const e = field === 'name' || field === 'email' ? $(field) : null; if (text) e?.setAttribute('aria-invalid', 'true'); else e?.removeAttribute('aria-invalid'); };
 
-async function load() {
+let asking = null;
+function load() { return asking ||= fetchHours().finally(() => { asking = null; }); }
+async function fetchHours() {
   try {
     const r = await fetch(WHERE, { signal: AbortSignal.timeout(12_000) }); if (!r.ok) throw new Error(`The calendar answered ${r.status}`);
     const d = await r.json(); if (!d.open.length) throw new Error('No free hours'); open = new Map();
     for (const t of d.open) { const k = key(new Date(t * 1000)); open.has(k) ? open.get(k).push(t) : open.set(k, [t]); }
-    loaded = Date.now(); const all = [...open.keys()]; first = unkey(all[0]); last = unkey(all.at(-1));
+    loaded = Date.now(); const had = chosen(), all = [...open.keys()]; first = unkey(all[0]); last = unkey(all.at(-1));
     if (!open.has(day)) { day = all.find((k) => k > day) ?? all[0]; shown = undefined; }
-    if (!open.get(day).includes(start)) start = 0;
+    start = open.get(day).includes(had) ? had : 0; if (had && !start) wrong('start', `${clock(had)} is no longer free. Please pick another time.`);
     shown ||= new Date(unkey(day).getFullYear(), unkey(day).getMonth()); $('until').textContent = date(last);
     drawMonth(); drawTimes(); form.removeAttribute('aria-busy'); form.inert = false; view('form');
   } catch (e) { console.warn(e); $('word').textContent = 'The calendar did not load. Write to me and we will find a time.'; $('retry').hidden = false; view('plain'); }
@@ -50,7 +52,9 @@ function drawTimes() {
   }
   hours.replaceChildren(...list); drawPick(full(unkey(day)));
 }
-const drawPick = (text) => $('pick').replaceChildren(make('strong', { textContent: start ? span(start) : 'Pick a time' }), make('span', { textContent: text }));
+/** The time that is marked on the page. What the visitor sees is what gets booked. */
+const chosen = () => +(hours.querySelector('input:checked')?.value || 0);
+const drawPick = (text) => $('pick').replaceChildren(make('strong', { textContent: start ? span(start) : 'No time picked yet' }), make('span', { textContent: text }));
 const pickDay = (k) => { if (k !== day) { day = k; start = 0; wrong('start'); } drawMonth(k); drawTimes(); };
 
 days.addEventListener('click', (e) => { const k = +e.target.dataset?.day; if (k) pickDay(k); });
@@ -60,11 +64,11 @@ days.addEventListener('keydown', (e) => { // arrows walk over the free days, int
   const t = unkey(to); shown = new Date(t.getFullYear(), t.getMonth()); drawMonth(to);
 });
 for (const [id, by] of [['prev', -1], ['next', 1]]) $(id).addEventListener('click', () => { shown = new Date(shown.getFullYear(), shown.getMonth() + by); drawMonth(); });
-hours.addEventListener('change', (e) => { start = +e.target.value; wrong('start'); drawPick(full(unkey(day))); });
+for (const e of ['change', 'click']) hours.addEventListener(e, () => { const t = chosen(); if (!t || t === start) return; start = t; wrong('start'); wrong('any'); drawPick(full(unkey(day))); });
 for (const f of ['name', 'email']) $(f).addEventListener('input', () => wrong(f));
 
 form.addEventListener('submit', async (e) => {
-  e.preventDefault(); if (sending) return; const name = $('name').value.trim(), email = $('email').value.trim(), go = $('go'); wrong('any');
+  e.preventDefault(); if (sending) return; const name = $('name').value.trim(), email = $('email').value.trim(), go = $('go'); start = chosen(); wrong('any');
   wrong('start', start ? '' : 'Pick a time first.'); wrong('name', name ? '' : 'Please enter your name.'); wrong('email', !email ? 'Please enter your email address.' : $('email').validity.typeMismatch ? 'This address does not look complete.' : '');
   const bad = !start ? hours.querySelector('input') : !name ? $('name') : $('email-error').textContent ? $('email') : null; if (bad) return bad.focus();
   sending = true; go.setAttribute('aria-disabled', 'true'); go.textContent = 'Booking it';
@@ -85,6 +89,9 @@ function done(d) {
 }
 $('more').addEventListener('click', async () => { await load(); $('title').focus({ preventScroll: true }); });
 $('retry').addEventListener('click', load);
+// a page that was left open: by now some of the hours on it may be gone
+const back = () => { if (!document.hidden && loaded && Date.now() - loaded > 60_000 && box.dataset.view === 'form' && !sending) load(); };
+document.addEventListener('visibilitychange', back); addEventListener('pageshow', back);
 
 // until the free hours are here, the sheet stands there in its full size with an empty month, so nothing jumps when they come
 first = last = new Date(); shown = new Date(first.getFullYear(), first.getMonth()); drawMonth(); shown = undefined; $('day').textContent = 'Free hours'; $('zone').textContent = place; $('where').textContent = `Times in ${place}`; drawPick('Looking for free hours');
