@@ -7,6 +7,8 @@ import {
 } from 'three';
 import { fracture } from './shards.js';
 import { makeFormations, ANCHORS, REACH } from './formations.js';
+import { createSplinters } from './splinters.js';
+import { mark } from './strike.js';
 import * as S from './shaders.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -14,7 +16,7 @@ const smooth = (t) => t * t * (3 - 2 * t);
 const lerp = (a, b, t) => a + (b - a) * t;
 const FOV = 30, DIST = 16, VIEW_H = 2 * DIST * Math.tan((FOV / 2) * Math.PI / 180);
 
-export function createStage(canvas, scenes, hold) {
+export function createStage(canvas, scenes) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
   renderer.outputColorSpace = LinearSRGBColorSpace; // the shaders already work in display values
   renderer.autoClear = false;
@@ -32,7 +34,7 @@ export function createStage(canvas, scenes, hold) {
 
   const shared = {
     uTop: { value: new Color() }, uBot: { value: new Color() }, uGlow: { value: new Color() }, uTint: { value: new Color() },
-    uKey: { value: new Vector3(-0.5, 0.9, 1) }, uPearl: { value: new Vector3() }, uRes: { value: new Vector2() },
+    uKey: { value: new Vector3(-0.5, 0.9, 1) }, uPearl: { value: new Vector3() }, uRes: { value: new Vector2() }, uSpin: { value: new Vector4(0, 0, 0, 1) },
   };
   const camera = new PerspectiveCamera(FOV, 1, 1, 60); camera.position.z = DIST;
   const flat = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -46,8 +48,14 @@ export function createStage(canvas, scenes, hold) {
 
   /* pearl */
   const pearlScene = new Scene();
-  const pearlMat = new ShaderMaterial({ vertexShader: S.pearlVert, fragmentShader: S.pearlFrag, uniforms: shared });
+  const pearlMat = new ShaderMaterial({ vertexShader: S.pearlVert, fragmentShader: S.pearlFrag, uniforms: { ...shared, uSolid: { value: 1 }, uImage: { value: new Vector2() } } });
   const pearl = new Mesh(new SphereGeometry(1, 64, 48), pearlMat); pearl.frustumCulled = false; pearlScene.add(pearl);
+  /* where it lands on the ground it has a shadow and, like the car, an image in the floor */
+  const over = { transparent: true, depthTest: false, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor }, ground = new Scene();
+  const imageMat = new ShaderMaterial({ vertexShader: S.pearlVert, fragmentShader: S.pearlFrag, uniforms: { ...shared, uSolid: { value: 0 }, uImage: { value: new Vector2() } }, ...over }), image = new Mesh(pearl.geometry, imageMat);
+  const shade = new Mesh(quad, new ShaderMaterial({ vertexShader: S.shadeVert, fragmentShader: S.shadeFrag, uniforms: { uDark: { value: 0 } }, ...over }));
+  image.frustumCulled = shade.frustumCulled = false; shade.renderOrder = 1; ground.add(image, shade);
+  const splinters = createSplinters(quad, shared), POLE = new Vector3(0, 1, 0);
 
   /* lettering: each heading is drawn once and then follows its box in the page */
   const letters = new Scene();
@@ -98,15 +106,14 @@ export function createStage(canvas, scenes, hold) {
     uniforms: { ...cellMat.uniforms, uHalf: { value: new Vector2(1, 1) }, uFull: { value: 0 } },
   }));
   opening.frustumCulled = false; opening.renderOrder = -1; cells.add(opening);
-  let glass, holes, shards, forms, pose, poseTex, viewW, portrait, paneFit, struck = '';
+  let glass, holes, shards, forms, pose, poseTex, viewW, portrait, paneFit, struck = '', centre = { x: 0, y: 0 };
 
   const size = () => [viewW * (portrait ? 0.95 : 0.955), VIEW_H * (portrait ? 0.72 : 0.74)];
   const toWorld = (x, y) => ({ x: (x / innerWidth - 0.5) * viewW, y: (0.5 - y / innerHeight) * VIEW_H });
-  /** Cuts the pane around the point where it will be hit: the hold button, or wherever the car goes through. An intact pane shows no seams, so nobody sees it change. */
+  /** Cuts the pane around the point where it will be hit: in front of the pearl, or wherever the car goes through. An intact pane shows no seams, so nobody sees it change. */
   function cut(by) {
-    const b = hold.getBoundingClientRect(), page = scenes[0].getBoundingClientRect().top, [W, H] = size();
-    const at = by ? { ...by } : toWorld(b.left + b.width / 2, b.top - page + b.height / 2); struck = by ? 'car' : 'hand';
-    at.x = clamp(at.x, -W * 0.45, W * 0.45); at.y = clamp(at.y, -H * 0.42, H * 0.42);
+    const [W, H] = size(), at = by ? { x: by.x, y: by.y } : mark(spot(), DIST); struck = by ? 'car' : 'pearl';
+    at.x = clamp(at.x, -W * 0.45, W * 0.45); at.y = clamp(at.y, -H * 0.42, H * 0.42); centre = at;
     const made = fracture(W, H, at, portrait ? 88 : 132);
     if (glass) { glassScene.remove(glass); cells.remove(holes); glass.geometry.dispose(); poseTex.dispose(); }
     shards = made.shards; forms = makeFormations(shards);
@@ -171,6 +178,10 @@ export function createStage(canvas, scenes, hold) {
     // the seams have healed most where the heading is read through them
     o.c = mended ? seam : cracked;
     if (mended) o.p.z += Math.sin(T * 0.5 + s.dist * 5) * 0.05 * seam;
+    else if (blow.since < 1.2) { // the pane gives where it is struck, and the blow runs outwards through it
+      const dx = o.p.x - centre.x, dy = o.p.y - centre.y, d = Math.hypot(dx, dy) || 1, t = blow.since - d * 0.022;
+      if (t > 0) { const w = blow.force * Math.exp(-t * 5.5 - d * 0.42); o.p.z += w * 0.62 * Math.cos(t * 27); qr.setFromAxisAngle(axis.set(-dy / d, dx / d, 0), w * 0.17 * Math.sin(t * 27 + 0.5) * (0.4 + 0.6 * cracked)); o.q.premultiply(qr); }
+    }
   }
   function drift(i, o, T) {
     const s = shards[i], r = s.r, spread = portrait ? 1.35 : 1.3;
@@ -183,8 +194,13 @@ export function createStage(canvas, scenes, hold) {
     if (w === 0) {
       pane(i, o, st.held, false, st.T);
       if (st.open > 0.0005) {
+        // the pieces next to the hole go first and fastest, the rim follows. All of it hangs on tau alone, so the way back is the same way
+        const s = shards[i], r = s.r, tau = Math.max(0, st.tau - s.dist * 0.2 - r[1] * 0.03), open = 1 - Math.exp(-2.6 * tau) * (1 - st.scrolled);
+        const dx = o.p.x - centre.x, dy = o.p.y - centre.y, d = Math.hypot(dx, dy) || 1, near = Math.exp(-d * d * 0.09), kick = tau * Math.exp(-tau * 2.7);
         drift(i, c, st.T);
-        o.p.lerp(c.p, st.open); o.q.slerp(c.q, st.open); o.s = lerp(o.s, c.s, st.open); o.c = Math.max(o.c, clamp(st.open * 12));
+        o.p.lerp(c.p, open); o.q.slerp(c.q, open); o.s = lerp(o.s, c.s, open); o.c = Math.max(o.c, clamp(open * 12));
+        o.p.x += (dx / d) * kick * (2 + 9 * near * (0.3 + r[0])); o.p.y += (dy / d) * kick * (2 + 9 * near * (0.3 + r[4])) - kick * 1.4; o.p.z += kick * (1.5 + 17 * near * r[3]);
+        qr.setFromAxisAngle(axis.set(r[3] - 0.5, r[4] - 0.5, (r[0] - 0.5) * 0.4).normalize(), kick * (3 + 16 * near)); o.q.premultiply(qr);
       }
       return;
     }
@@ -207,8 +223,10 @@ export function createStage(canvas, scenes, hold) {
   /* on some small screens the car parks where the pearl floats: it moves over for as long as the car is there */
   let nook = null, aside = 0; const DEEP = (DIST + 1.4) / DIST;
   const float = () => { const up = portrait && camera.aspect < 1.25; return { x: viewW * (up ? -0.24 : 0.355), y: VIEW_H * (up ? -0.13 : 0.16), s: up ? 0.62 : 1.05 }; };
+  const spot = () => { const a = float(), b = nook || a, k = smooth(aside); return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), z: -1.4, s: lerp(a.s, b.s, k) }; };
+  let blow = { force: 0, since: 9 };
   function pearlAt(w, o, q, st) {
-    if (w === 0) { const a = float(), b = nook || a, k = smooth(aside); o.p.set(lerp(a.x, b.x, k), lerp(a.y, b.y, k), -1.4); o.s = lerp(a.s, b.s, k); return; }
+    if (w === 0) return st.strike.pose(o, spot());
     if (w === 9) { o.p.set(viewW * (portrait ? 0.2 : 0.31), VIEW_H * (portrait ? -0.02 : -0.14), -1.6); o.s = portrait ? 0.8 : 1.35; return; }
     forms[w].pearl(q, st.T, o);
     const [ax, ay, k] = anchor(w), g = k * breadth();
@@ -217,9 +235,10 @@ export function createStage(canvas, scenes, hold) {
 
   const proj = new Vector3();
   function draw(v) {
-    const { i: w, q, dt, ride } = v, hit = ride?.hit, f = v.calm ? (v.f > 0.5 ? 1 : 0) : v.f, next = Math.min(w + 1, scenes.length - 1);
+    const { i: w, q, dt, ride, strike } = v, hit = ride?.hit, f = v.calm ? (v.f > 0.5 ? 1 : 0) : v.f, next = Math.min(w + 1, scenes.length - 1);
     // scrolling breaks the glass too, for anyone who does not hold
-    const st = { T: v.T, held: Math.max(v.held, w === 0 ? clamp(q * 5) : 1), open: 1 - (1 - v.broken) * (1 - (w === 0 ? smooth(clamp((q - 0.15) / 0.75)) : 1)) };
+    const scrolled = w === 0 ? smooth(clamp((q - 0.15) / 0.75)) : 1; blow = strike.blow;
+    const st = { T: v.T, strike, scrolled, held: Math.max(v.held, w === 0 ? clamp(q * 5) : 1), open: 1 - (1 - v.broken) * (1 - scrolled), tau: -Math.log(1 - Math.min(0.99999, v.broken)) / 2.6 };
 
     const A = worlds[w], B = worlds[next], tone = smooth(f);
     shared.uTop.value.lerpColors(A.top, B.top, tone); shared.uBot.value.lerpColors(A.bot, B.bot, tone);
@@ -231,7 +250,13 @@ export function createStage(canvas, scenes, hold) {
     if (v.car === 2 || (v.calm && v.car >= 0)) aside = v.car ? 1 : 0; else if (v.car >= 0) aside = clamp(aside + (v.car ? 1 : -1) * dt * 1.3);
     pearlAt(w, pa, q, st);
     if (f > 0) { pearlAt(next, pb, 0, st); const e = smooth(f); pa.p.lerp(pb.p, e); pa.p.y += Math.sin(e * Math.PI) * 0.5; pa.s = lerp(pa.s, pb.s, e); }
-    pearl.position.copy(pa.p); pearl.scale.setScalar(pa.s); shared.uPearl.value.copy(pa.p);
+    pearl.position.copy(pa.p); shared.uPearl.value.copy(pa.p); shared.uSpin.value.copy(strike.spin);
+    const shape = w === 0 ? 1 + (strike.k - 1) * clamp(1 - f * 4) : 1, slim = 1 / Math.sqrt(shape); pearl.scale.set(slim, shape, slim).multiplyScalar(pa.s); if (shape !== 1) pearl.quaternion.setFromUnitVectors(POLE, strike.dir); else pearl.quaternion.identity();
+    const floor = w === 0 && f === 0 ? strike.floor : null;
+    if (floor) {
+      image.position.set(pa.p.x, 2 * floor.y - pa.p.y, pa.p.z); image.scale.copy(pearl.scale); image.quaternion.set(-pearl.quaternion.x, pearl.quaternion.y, -pearl.quaternion.z, pearl.quaternion.w); imageMat.uniforms.uImage.value.set(floor.y, 0.34 * floor.near);
+      shade.position.set(pa.p.x, floor.y + 0.02, pa.p.z); shade.scale.set(pa.s * (1.9 - 0.7 * floor.near), pa.s * 0.3, 1); shade.material.uniforms.uDark.value = 0.62 * floor.near ** 2;
+    }
 
     for (let i = 0; i < shards.length; i++) {
       const r = shards[i].r;
@@ -266,16 +291,16 @@ export function createStage(canvas, scenes, hold) {
     /* light */
     shared.uKey.value.x += ((v.pointer[0] - 0.5) * 2.2 - shared.uKey.value.x) * 0.06;
     shared.uKey.value.y += (0.35 + v.pointer[1] * 0.9 - shared.uKey.value.y) * 0.06;
-    camera.position.x = Math.sin(v.now * 0.09) * 0.12 * v.shake; camera.position.y = Math.cos(v.now * 0.075) * 0.12 * v.shake; camera.position.z = ride?.z ?? DIST;
+    camera.position.x = Math.sin(v.now * 0.09) * 0.12 * v.shake; camera.position.y = Math.cos(v.now * 0.075) * 0.12 * v.shake; camera.position.z = ride?.z ?? DIST - 0.3 * v.shake * v.shake;
     camera.updateMatrixWorld();
     proj.copy(pa.p).project(camera);
-    sky.u.uLight.value.set(proj.x * 0.5 + 0.5, proj.y * 0.5 + 0.5); sky.u.uAspect.value = camera.aspect; sky.u.uT.value = v.T; sky.u.uFlash.value = v.shake * v.shake;
+    sky.u.uLight.value.set(proj.x * 0.5 + 0.5, proj.y * 0.5 + 0.5); sky.u.uAspect.value = camera.aspect; sky.u.uT.value = v.T; sky.u.uFlash.value = 0.7 * v.shake * v.shake;
     glassMat.uniforms.uSplit.value = pa.p.z; glassMat.uniforms.uThere.value = ride?.glass ?? 1;
 
     /* passes */
     const car = ride?.car, window_ = ride?.window > 0; if (ride) ride.place(camera);
     pearlMat.colorWrite = true;
-    begin(rt0); renderer.render(sky.s, flat); renderer.render(letters, flat); renderer.render(pearlScene, camera);
+    begin(rt0); renderer.render(sky.s, flat); renderer.render(letters, flat); if (floor) renderer.render(ground, camera); renderer.render(pearlScene, camera);
     if (window_) {
       const u = opening.material.uniforms, [W, H] = size(); u.uHalf.value.set(W / 2, H / 2); u.uFull.value = ride.full; opening.visible = ride.full > 0;
       cellMat.uniforms.uGo.value = ride.go; cellMat.uniforms.uFit.value = viewW / paneFit; renderer.render(cells, camera);
@@ -292,6 +317,8 @@ export function createStage(canvas, scenes, hold) {
     }
     if (car && ride.layer === 0) car.draw(renderer, { solid: false, shadow: ride.shade, mirror: ride.mirror }); // over the glass: a faint image must not cut a hole into it
     if (ride?.smoke.length) puffs(ride);
+    while (strike.bursts.length) splinters.burst(strike.bursts.shift());
+    splinters.draw(renderer, camera, dt * strike.rate, dt);
 
     /* step the resolution down on machines that cannot keep up */
     if (++seen > 60 && dpr > 0.8) {
@@ -317,7 +344,10 @@ export function createStage(canvas, scenes, hold) {
     pearl() { const a = float(), u = innerHeight / VIEW_H / DEEP; return [innerWidth / 2 + a.x * u, innerHeight / 2 - a.y * u, a.s * u]; },
     /** Where it goes while the car stands in its place: the same three numbers, or null if it can stay. */
     nook(c) { const u = innerHeight / VIEW_H / DEEP; nook = c && { x: (c[0] - innerWidth / 2) / u, y: (innerHeight / 2 - c[1]) / u, s: c[2] / u }; },
-    toWorld, size, struck: () => struck, cut, aspect: () => innerWidth / innerHeight,
+    toWorld, size, cut,
+    /** Makes sure the pane is cut where the pearl will hit it. */
+    aim() { const p = mark(spot(), DIST); if (struck !== 'pearl' || Math.hypot(p.x - centre.x, p.y - centre.y) > 0.3) cut(); },
+    aspect: () => innerWidth / innerHeight,
     /** The picture of the street. fit: how much of it one screen shows, across and up. */
     street(image, fit) {
       const t = image instanceof Texture ? image : new Texture(image); t.colorSpace = NoColorSpace; t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.wrapS = t.wrapT = MirroredRepeatWrapping; t.needsUpdate = true; // a little beyond the edge there is more asphalt and more sky
@@ -326,7 +356,7 @@ export function createStage(canvas, scenes, hold) {
     warm: () => renderer.compileAsync(cells, camera).then(() => renderer.compileAsync(fog, camera)),
   };
 
-  resize();
+  resize(); splinters.compile(renderer, camera); renderer.compile(ground, camera);
   if (import.meta.env.DEV) window.__stage = { shards: () => shards.length, dpr: () => dpr, pearl: () => pearl.scale.x };
   return { draw, resize, place };
 }

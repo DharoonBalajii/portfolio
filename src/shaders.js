@@ -43,23 +43,40 @@ void main(){ gl_FragColor = texture2D(tMap, vUv); }`;
 
 export const pearlVert = /* glsl */ `
 varying vec3 vN, vW;
-void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`;
+void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; mat3 m = mat3(modelMatrix); vN = normalize(m * (normal / vec3(dot(m[0], m[0]), dot(m[1], m[1]), dot(m[2], m[2])))); gl_Position = projectionMatrix * viewMatrix * w; }`;
 
 export const pearlFrag = /* glsl */ `
 precision highp float;
-varying vec3 vN, vW; uniform vec3 uTop, uBot, uGlow, uKey;
+varying vec3 vN, vW; uniform vec3 uTop, uBot, uGlow, uKey; uniform vec4 uSpin; uniform vec2 uImage; uniform float uSolid;
+${noise}
 void main(){
   vec3 N = normalize(vN), V = normalize(cameraPosition - vW);
   float f = 1. - max(dot(N, V), 0.), l = max(dot(N, normalize(uKey)), 0.);
   vec3 film = .5 + .5 * cos(6.2831 * (f * 1.15 + N.y * .22 + vec3(.02, .3, .62)));
   vec3 col = mix(vec3(.97, .93, .90), film, .16 + .22 * f);
+  // the grain of the nacre belongs to the pearl and turns with it
+  vec3 O = N + 2. * cross(-uSpin.xyz, cross(-uSpin.xyz, N) + uSpin.w * N);
+  float grain = vnoise(vec2(O.x * 1.9 + O.z * 1.5, O.y * 3. + O.x * 1.7) + 11.) * .65 + vnoise(vec2(O.z * 3.4 - O.x * 1.6, O.y * 5.2 + O.z * 2.6) + 23.) * .35;
+  col = mix(col, .5 + .5 * cos(6.2831 * (grain * 1.3 + vec3(.05, .34, .6))), .06) * (.975 + .05 * grain);
   col *= .66 + .42 * l;
   col = mix(col, mix(uBot, uTop, N.y * .5 + .5), .22 * f + .08);
   col += uGlow * (.16 + .5 * pow(f, 3.));
   vec3 R = reflect(-V, N);
   col += pow(max(dot(R, normalize(uKey)), 0.), 70.) * .75 + pow(max(dot(R, normalize(uKey)), 0.), 7.) * .12;
-  gl_FragColor = vec4(col, 1.);
+  // far away it takes on the colour of the air
+  col = mix(col, mix(uBot, uTop, .55), (1. - exp(min(0., vW.z + 3.) * .05)) * .72);
+  float a = uSolid > .5 ? 1. : uImage.y * smoothstep(1.7, 0., uImage.x - vW.y) * step(vW.y, uImage.x);
+  gl_FragColor = vec4(col * a, a);
 }`;
+
+/* On the ground beside the car it has a shadow. */
+export const shadeFrag = /* glsl */ `
+precision highp float;
+varying vec2 vUv; uniform float uDark;
+void main(){ float r = length(vUv - .5) * 2., a = pow(max(0., 1. - r), 1.7) * uDark; gl_FragColor = vec4(vec3(.03, .10, .12) * a, a); }`;
+export const shadeVert = /* glsl */ `
+varying vec2 vUv;
+void main(){ vUv = uv; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); }`;
 
 export const glassVert = /* glsl */ `
 precision highp float;
@@ -149,6 +166,24 @@ varying float vO; uniform sampler2D tCity; uniform vec2 uRes, uPic; uniform floa
 void main(){
   vec2 uv = (gl_FragCoord.xy / uRes - .5) * uPic * uGo + .5;
   gl_FragColor = vec4(texture2D(tCity, uv).rgb, vO);
+}`;
+
+export const splinterVert = /* glsl */ `
+attribute vec4 iAt, iLook; varying vec2 vUv; varying vec4 vS;
+void main(){ vUv = position.xy; vS = iLook; vec4 p = viewMatrix * vec4(iAt.xyz, 1.); float c = cos(iLook.z), s = sin(iLook.z);
+  vec2 q = iLook.w > .5 ? position.xy : position.xy * vec2(.34 + .4 * iLook.y, 1.) * vec2(.25 + .75 * abs(cos(iLook.z * 1.7 + iLook.y * 9.)), 1.); // a sliver, seen now from the side and now from the front
+  p.xy += mat2(c, s, -s, c) * q * iAt.w; gl_Position = projectionMatrix * p; }`;
+
+export const splinterFrag = /* glsl */ `
+precision highp float;
+varying vec2 vUv; varying vec4 vS; uniform vec3 uTop, uBot, uGlow;
+void main(){
+  float life = 1. - vS.x;
+  if (vS.w > .5) { float r = length(vUv), a = pow(max(0., 1. - r), 2.6) * life * life; float rays = pow(abs(sin(atan(vUv.y, vUv.x) * 3.5 + vS.y * 9.)), 18.) * pow(max(0., 1. - r), 1.5) * .5 * life; gl_FragColor = vec4(mix(uGlow, vec3(1.), .4) * (a * .6 + rays), (a * .6 + rays) * .7); return; }
+  // three-sided, with a bright cut edge
+  float d = min(min(vUv.y + 1., (1. - vUv.y) * .46 - vUv.x * .9), (1. - vUv.y) * .46 + vUv.x * .9); if (d < 0.) discard;
+  float glint = pow(abs(sin(vS.z * 1.3 + vS.y * 20.)), 8.), edge = 1. - smoothstep(0., .34, d), a = (.26 + .5 * edge + .7 * glint) * smoothstep(0., .3, life);
+  gl_FragColor = vec4(mix(mix(uTop, uGlow, .55 + .4 * vS.y), vec3(1.), glint) * a, min(1., a));
 }`;
 
 export const smokeVert = /* glsl */ `

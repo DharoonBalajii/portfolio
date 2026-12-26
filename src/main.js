@@ -1,7 +1,8 @@
 import { createStage } from './stage.js';
 import { createRide } from './ride.js';
 import { pack, unpack, picture, kept, keep, parked } from './trip.js';
-import { sound, crack, shatter, wake, mixRide, playRide } from './sound.js';
+import { createStrike } from './strike.js';
+import { sound, crack, shatter, wake, knock, rush, land, mixRide, playRide } from './sound.js';
 import './book.js';
 
 const root = document.documentElement;
@@ -54,12 +55,13 @@ function locate(y) {
 }
 
 /* ---------- the gate ---------- */
-const hold = $('#hold');
+const hold = $('#hold'), dock = $('.dock');
 let left = false, glide = 0;
 function smash() {
   if (state.target === 1) return;
   state.target = 1; state.holding = false; state.shake = 1; hold.disabled = true;
   shatter();
+  const pause = strike.idle ? 1300 : 1850; // long enough to watch the pearl come to rest
   // The shards leave, then the page follows them to the first project unless the visitor takes over.
   const token = ++glide, from = scrollY;
   setTimeout(() => {
@@ -74,18 +76,28 @@ function smash() {
       if (k < 1) requestAnimationFrame(go);
     };
     requestAnimationFrame(go);
-  }, 1300);
+  }, pause);
 }
 for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(e, () => { glide++; }, { passive: true, capture: true });
-const press = (e) => { if (!hold.disabled) { if (stage?.place.struck() === 'car' && !state.held && !ride.busy) stage.place.cut(); state.holding = true; e.preventDefault?.(); } };
-const release = () => { state.holding = false; };
+/** Where the pearl comes down: on the bar at the bottom, or on the ground beside the car if that stands in the way. */
+function landing() {
+  const b = dock.getBoundingClientRect(), tall = stage.place.height, unit = innerHeight / tall; let x = b.left + b.width / 2, y = b.top - strike.dip, half = b.width / 2, floor = false;
+  if (ride.parked && ride.spot) {
+    const [l, t, w, h] = ride.box(), edge = innerWidth - $('.scene--hero .lede').getBoundingClientRect().left;
+    if (l < b.right && l + w > b.left && t + h > b.top - 120) { floor = true; half = Math.max(20, (edge - l - w) / 2); x = edge - half; y = Math.min(innerHeight * 0.86, b.top - 10) - 12; }
+  }
+  return { ...stage.place.toWorld(x, y), half: half / unit, floor, tall, wide: stage.place.width / 2, scale: stage.place.tall ? 0.8 : 0.62 };
+}
+const strike = createStrike({ landing, broke: smash, say: { knock(n) { knock(n); state.shake = 0.34 + n * 0.18; }, run: rush, land } });
+const press = (e) => { if (!hold.disabled) { if (stage && strike.idle && !state.held && !ride.busy) stage.place.aim(); wake(); state.holding = true; if (!quiet()) strike.hold(); e.preventDefault?.(); } };
+const release = () => { state.holding = false; strike.release(); };
 hold.addEventListener('pointerdown', (e) => { if (e.button === 0) { press(e); hold.focus({ preventScroll: true }); } });
 for (const e of ['pointerup', 'pointercancel', 'blur']) addEventListener(e, release);
 hold.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter')) press(e); });
 hold.addEventListener('keyup', release);
 hold.addEventListener('contextmenu', (e) => e.preventDefault());
 // Assistive tech sends a bare click with no press behind it.
-hold.addEventListener('click', (e) => { if (e.detail === 0 && !state.held) smash(); });
+hold.addEventListener('click', (e) => { if (e.detail !== 0 || state.held || !strike.idle) return; if (quiet()) smash(); else { stage?.place.aim(); strike.go(); } });
 addEventListener('pointermove', (e) => { state.pointer = [e.clientX / innerWidth, 1 - e.clientY / innerHeight]; }, { passive: true });
 
 /* ---------- the drive to the game and back ---------- */
@@ -117,9 +129,9 @@ function nook(car) {
 }
 /** From further down, or with the pane already in pieces: one blink, and it stands whole again for the car to break. */
 async function whole() {
-  if (scrollY < 8 && y < 8 && state.broken < 0.02 && !state.target) return;
+  if (scrollY < 8 && y < 8 && state.broken < 0.02 && !state.target && strike.idle) return;
   const cv = $('#glass'); glide++; cv.classList.add('blink'); await wait(170);
-  scrollTo({ top: 0, behavior: 'instant' }); y = 0; left = false; Object.assign(state, { target: 0, held: 0, holding: false, broken: 0, shake: 0 }); hold.disabled = false;
+  scrollTo({ top: 0, behavior: 'instant' }); y = 0; left = false; Object.assign(state, { target: 0, held: 0, holding: false, broken: 0, shake: 0 }); strike.reset(); hold.disabled = false;
   await wait(60); cv.classList.remove('blink'); await wait(90);
 }
 /** Into the game: the car breaks the pane from this side, and the last picture is the first one over there. */
@@ -172,7 +184,7 @@ async function start() {
   await Promise.all([document.fonts.load('80px Gloock'), document.fonts.load('80px "Luxurious Script"', 'DGRTLMSAB')]).catch(() => {});
   root.classList.add('gl'); // the hold button must be laid out before the glass is cut around it
   measure();
-  try { stage = createStage($('#glass'), scenes, hold); } catch (err) {
+  try { stage = createStage($('#glass'), scenes); } catch (err) {
     console.warn('No WebGL2 here, showing the still page.', err);
     root.classList.remove('gl');
     addEventListener('scroll', () => { const p = locate(scrollY); chrome(p.i + p.f); }, { passive: true });
@@ -183,7 +195,7 @@ async function start() {
   $('#glass').addEventListener('webglcontextlost', () => root.classList.remove('inked'));
   $('#glass').addEventListener('webglcontextrestored', () => location.reload());
   ride = createRide(stage.place, { lite: matchMedia('(pointer: coarse)').matches || innerWidth < 832, base: __FILES__, say: playRide }); park(); if (trip?.kind === 'out' && sound.on && !quiet() && ride.spot) { mixRide(...ride.cue(true)).catch(() => {}); wake(); } // the crash comes soon
-  const refit = () => { measure(); stage.resize(); park(); };
+  const refit = () => { measure(); stage.resize(); park(); strike.refit(); };
   addEventListener('resize', refit);
   new ResizeObserver(refit).observe(document.body);
 
@@ -191,7 +203,7 @@ async function start() {
   let byHand = false;
   const frame = (now) => {
     if (!byHand) requestAnimationFrame(frame);
-    const gone = (now - last) / 1000, dt = Math.min(0.05, gone); last = now;
+    const gone = (now - last) / 1000, dt = clamp(gone, 0, 0.05); last = now;
     if (document.hidden) return;
     if (state.moving) T += dt;
     y = calm.matches ? scrollY : y + (scrollY - y) * (1 - Math.exp(-Math.min(gone, 0.3) * 10));
@@ -200,28 +212,32 @@ async function start() {
     if (Math.abs(scrollY - y) < 0.2) y = scrollY;
     const at = locate(y);
 
-    // hold to crack, let go and it heals
-    if (state.target === 0) {
+    // hold and the pearl goes for the glass, let go and both recover
+    if (at.i > 0 && state.holding) release();
+    strike.step(dt);
+    if (!strike.idle && state.target === 0) state.held = strike.crack;
+    else if (state.target === 0) {
       state.held = clamp(state.held + (state.holding ? dt / 1.0 : -dt / 0.45));
       if (state.holding && (tick -= dt) < 0) { crack(state.held); tick = 0.16 - state.held * 0.11; }
       if (state.held >= 1) smash();
     }
     if (scrollY > innerHeight) left = true;
-    if (left && scrollY < 8) { left = false; state.target = 0; state.held = 0; hold.disabled = false; }
-    hold.style.setProperty('--held', state.held.toFixed(3));
-    state.broken = calm.matches ? state.target : state.broken + (state.target - state.broken) * (1 - Math.exp(-dt * (state.target ? 2.6 : 5)));
+    if (left && scrollY < 8) { left = false; state.target = 0; state.held = 0; strike.home(); hold.disabled = false; }
+    hold.style.setProperty('--held', (strike.idle ? state.held : strike.ring).toFixed(3));
+    dock.style.transform = Math.abs(strike.dip) + Math.abs(strike.lean) > 0.05 ? `translateY(${strike.dip.toFixed(2)}px) rotate(${strike.lean.toFixed(3)}deg)` : '';
+    state.broken = calm.matches ? state.target : state.broken + (state.target - state.broken) * (1 - Math.exp(-dt * strike.rate * (state.target ? 2.6 : 5)));
     state.shake = Math.max(0, (state.shake || 0) - dt * 3.2);
 
     chrome(at.i + at.f);
     const under = book.getBoundingClientRect().top; // the last words and then the booking sheet pass through the header's strip as well
     root.toggleAttribute('data-crossing', (at.f > 0.12 && at.f < 0.97) || (under < innerHeight && !(under > -8 && under < 110)));
     const scene = ride.frame(dt, at.i === 0 ? at.q : 1); seat.hidden = !(ride.parked && scene && ride.metres < 1);
-    stage.draw({ ...at, y, T, ride: scene, car: ride.here, dt, now, held: state.held, broken: state.broken, shake: calm.matches ? 0 : state.shake, pointer: state.pointer, calm: calm.matches });
+    stage.draw({ ...at, y, T, strike, ride: scene, car: ride.here, dt, now, held: state.held, broken: state.broken, shake: calm.matches ? 0 : state.shake, pointer: state.pointer, calm: calm.matches });
     ride.after();
     if (!drawn) { drawn = true; root.classList.add('inked'); }
   };
   requestAnimationFrame(frame);
   if (trip?.kind === 'out' && !quiet()) home(trip); else { delete root.dataset.ride; still?.remove(); if (parked()) home(); else if (!navigator.connection?.saveData && !quiet()) setTimeout(warm, 2500); }
-  if (import.meta.env.DEV) window.__ride = { ride, home, state, stage, stop: () => { byHand = true; }, step: (ms) => frame(last + ms) };
+  if (import.meta.env.DEV) window.__ride = { ride, home, state, stage, strike, stop: () => { byHand = true; }, step: (ms) => frame(last + ms) };
 }
 start();

@@ -43,6 +43,33 @@ export function shatter() {
   }
 }
 
+/** A solid ball against the pane: a dull body, the ring of the glass, and a few cracks running out of it. */
+export function knock(n) {
+  if (!sound.on) return;
+  ready();
+  const t = ctx.currentTime, v = n ? 1 : 0.7;
+  thud(n ? 150 : 185, t, 0.2, 0.9 * v); burst(t, 0.05, 1700, 1.2, 0.9 * v); ping(1240 - n * 160, t, 0.55, 0.12 * v); ping(2730 - n * 240, t, 0.4, 0.07 * v);
+  for (let i = 0; i < 4 + n * 5; i++) burst(t + 0.03 + Math.random() * 0.3, 0.02 + Math.random() * 0.03, 2600 + Math.random() * 4200, 5, (0.3 + Math.random() * 0.4) * v);
+}
+/** The long run at the glass: air that rises with it. */
+export function rush() {
+  if (!sound.on) return;
+  ready();
+  const t = ctx.currentTime, len = 0.38, b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * len), ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = b; f.type = 'bandpass'; f.Q.value = 1.6; f.frequency.setValueAtTime(240, t); f.frequency.exponentialRampToValueAtTime(1900, t + len);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.7, t + len * 0.94); g.gain.linearRampToValueAtTime(0, t + len); s.connect(f).connect(g).connect(out); s.start(t);
+}
+/** It lands: each bounce a little softer and higher than the last. */
+export function land(force) {
+  if (!sound.on) return;
+  ready();
+  const t = ctx.currentTime; thud(210 + (1 - force) * 90, t, 0.13, 0.75 * force); ping(640 + (1 - force) * 260, t, 0.12, 0.16 * force); burst(t, 0.025, 2100, 1.4, 0.55 * force);
+}
+function thud(freq, at, len, vol) {
+  const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(freq, at); o.frequency.exponentialRampToValueAtTime(freq * 0.45, at + len);
+  g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, at + len); o.connect(g).connect(out); o.start(at); o.stop(at + len + 0.02);
+}
+
 /** Starting the audio takes a tenth of a second and stops everything else, so do it before something moves. */
 export const wake = () => { if (sound.on) ready(); };
 
