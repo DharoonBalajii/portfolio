@@ -138,6 +138,8 @@ export function createStage(canvas, scenes) {
   }
   // three smooths the edges of the whole picture again after every render call, up to ten times a frame here. Once, when a picture is finished, is enough.
   const nothing = new Scene(), begin = (t) => { renderer.setRenderTarget(t); renderer.clear(); if (t) t.samples = 0; }, finish = (t) => { t.samples = smoothing; renderer.render(nothing, flat); };
+  /** Another page takes over: give the memory back, and take it again on the way back. */
+  const rest = () => { for (const t of [rt0, rt1]) t?.dispose(); rt0 = rt1 = null; renderer.setSize(1, 1, false); renderer.getContext().flush(); }, wakeUp = () => { if (!rt0) targets(); };
   /** Looks at the last pictures and goes straight to a sharpness this machine can draw. If that did not help, something else sets the pace (a phone saving power draws 30 a second), and the sharp picture comes back. */
   function adapt() {
     const gap = gaps.sort((a, b) => a - b)[gaps.length >> 1]; gaps = [];
@@ -245,6 +247,7 @@ export function createStage(canvas, scenes) {
 
   const proj = new Vector3();
   function draw(v) {
+    if (!rt0) return; // away, see rest()
     const { i: w, q, dt, ride, strike } = v, hit = ride?.hit, f = v.calm ? (v.f > 0.5 ? 1 : 0) : v.f, next = Math.min(w + 1, scenes.length - 1);
     // scrolling breaks the glass too, for anyone who does not hold
     const scrolled = w === 0 ? smooth(clamp((q - 0.15) / 0.75)) : 1; blow = strike.blow;
@@ -365,5 +368,5 @@ export function createStage(canvas, scenes) {
 
   resize(); splinters.compile(renderer, camera); renderer.compile(ground, camera);
   if (import.meta.env.DEV) window.__stage = { shards: () => shards.length, dpr: () => dpr, pearl: () => pearl.scale.x };
-  return { draw, resize, place };
+  return { draw, resize, place, rest, wakeUp };
 }

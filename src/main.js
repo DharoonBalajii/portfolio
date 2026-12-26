@@ -169,7 +169,8 @@ async function home(o) {
 }
 for (const e of ['wheel', 'touchmove', 'keydown']) addEventListener(e, () => ride?.hurry(), { passive: true });
 // the browser's own way back finds this page as it was left, in the middle of the street
-addEventListener('pageshow', (e) => { if (!e.persisted) return; recall(); if (!leaving) return; leaving = false; grip?.abort(); if (quiet()) location.reload(); else { root.dataset.ride = 'out'; home({}); } });
+if (matchMedia('(pointer: coarse)').matches) addEventListener('pagehide', () => stage?.rest()); // the game needs the memory of a phone for itself
+addEventListener('pageshow', (e) => { if (!e.persisted) return; stage?.wakeUp(); recall(); if (!leaving) return; leaving = false; grip?.abort(); if (quiet()) location.reload(); else { root.dataset.ride = 'out'; home({}); } });
 
 /* ---------- run ---------- */
 let current = -1;
