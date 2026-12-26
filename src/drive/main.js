@@ -16,8 +16,23 @@ const calmQ = matchMedia('(prefers-reduced-motion: reduce)'), label = $('#drive-
 const sorry = (text) => { label.textContent = 'Not on this browser'; $('.title .lede').textContent = text; drive.disabled = true; body.classList.add('sorry'); };
 
 if (store.auto && !(Date.now() - (store.autoAt || 0) < 12 * 36e5)) delete store.auto; // a hot laptop or a low battery passes, so half a day later Auto tries the full picture again
-const came = unpack(), gpu = guess(), auto = gpu?.tier, wanted = q.get('tier') || (store.picture && store.picture !== 'auto' ? store.picture : store.auto || auto); let engine;
-try { if (!auto) throw new Error('No WebGL 2'); engine = new Engine($('#view'), wanted || 'medium'); } catch (err) { console.warn(err); sorry('This drive needs WebGL 2. The portfolio works without it.'); }
+const came = unpack(), gpu = guess(), auto = gpu?.tier, phone = !!gpu?.phone, ALIVE = 'pearl-alive';
+/* A phone that runs out of memory closes the page without a word and opens it again. The note left here tells the next start, so it begins lighter instead of ending the same way. */
+const note = (o) => { try { if (o) localStorage.setItem(ALIVE, JSON.stringify(o)); else localStorage.removeItem(ALIVE); } catch { /* private window */ } };
+let loadedOnce = false, gone = false, gaveUp = false;
+if (phone) {
+  let last = null; try { last = JSON.parse(localStorage.getItem(ALIVE)); } catch { /* nothing there */ }
+  if (last && Date.now() - last.at < 60_000) { const L = ['low', 'medium', 'high', 'ultra']; if (last.tier === 'low') gaveUp = true; else save({ picture: 'auto', auto: last.ready ? L[Math.max(0, L.indexOf(last.tier) - 1)] : 'low', autoAt: Date.now() + 30 * 864e5 }); }
+  note(null);
+}
+const wanted = q.get('tier') || (store.picture && store.picture !== 'auto' ? store.picture : store.auto || auto); let engine;
+try { if (!auto) throw new Error('No WebGL 2'); if (!gaveUp) engine = new Engine($('#view'), wanted || 'medium', phone); } catch (err) { console.warn(err); sorry('This drive needs WebGL 2. The portfolio works without it.'); }
+if (gaveUp) { sorry('This phone ran out of memory for the drive. Close a few tabs or apps and load the page again.'); label.textContent = 'Not enough memory'; }
+if (engine && phone) {
+  const beat = () => { if (!gone && !document.hidden) note({ at: Date.now(), tier: engine.tierName, ready: loadedOnce }); }; beat(); setInterval(beat, 4000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) note(null); else beat(); });
+  addEventListener('pagehide', () => { gone = true; note(null); engine.r.forceContextLoss(); }); // the next page needs the memory
+}
 if (engine) boot().catch((err) => { console.error(err); sorry('The city did not load. A refresh usually fixes it.'); });
 
 async function boot() {
@@ -38,7 +53,7 @@ async function boot() {
   if (store.paint) engine.car.setPaint(store.paint); const input = new Input(body); game = new Game(engine, input); if (came?.kind === 'same' && came.a0 >= 0) { game.T = came.T; game.rig.shot = 'still'; game.rig.a0 = came.a0; } const hud = new Hud(engine.pearls.list); await engine.warm((k) => bar(0.86 + 0.12 * k));
   const cost = await engine.trial(game.wheels), isAuto = !q.has('tier') && (store.picture || 'auto') === 'auto', L = ['low', 'medium', 'high', 'ultra'], lower = () => { const i = L.indexOf(engine.tierName); if (i > 0) save({ auto: L[i - 1], autoAt: Date.now() }); return i > 0; };
   if (isAuto && gpu.phone && engine.tierName !== 'low' && cost[1] > 17 && lower()) { location.reload(); return; } // Auto guessed too high for this phone: a lighter city runs better than half the pictures
-  const pace = new Pace(engine, { cost, hold: store.held?.[engine.tierName], keep: (k) => save({ held: { ...store.held, [engine.tierName]: +k.toFixed(2) } }) }); game.frame(1 / 60);
+  const pace = new Pace(engine, { cost, hold: store.held?.[engine.tierName], keep: (k) => save({ held: { ...store.held, [engine.tierName]: +k.toFixed(2) } }) }); game.frame(1 / 60); loadedOnce = true;
   const finger = () => input.used === 'touch';
   let hand, told = 0, held = false, away = false, card = 0, cardAt = -1, lastNear = 0, late = 0, tried = store.boosted;
 
@@ -90,6 +105,7 @@ async function boot() {
   /* ---------- every frame ---------- */
   let resized; addEventListener('resize', () => { clearTimeout(resized); resized = setTimeout(() => { engine.resize(innerWidth, innerHeight, +q.get('dpr') || devicePixelRatio); hud.fit(); game.cut = true; if (held) game.draw(); }, 120); });
   $('#view').addEventListener('webglcontextlost', () => {
+    if (gone) return;
     // once is bad luck: come back a step lighter. Twice in two minutes means this machine cannot do it.
     const L = ['low', 'medium', 'high', 'ultra'], before = +(sessionStorage.getItem('pearl-lost') || 0); sessionStorage.setItem('pearl-lost', Date.now()); save({ auto: L[Math.max(0, L.indexOf(engine.tierName) - 1)], autoAt: Date.now(), picture: 'auto' }); if (Date.now() - before > 120000) location.reload(); else { held = true; sound.hold(true); body.dataset.state = 'title'; document.documentElement.classList.remove('live'); sorry('The graphics card stopped the drive. The portfolio works without it.'); }
   });
